@@ -430,10 +430,7 @@ function ComposeContent({ invoice, businessName, userName = "", bodyTemplate, on
 
         {canQuote && (
           <div className="flex items-center justify-between gap-4">
-            <div className="flex flex-col gap-0.5">
-              <label htmlFor="send_as_quote" className="text-sm font-medium">Send as quote</label>
-              <p className="text-sm text-muted-foreground">Stays a draft. No dates or bank details on the PDF.</p>
-            </div>
+            <label htmlFor="send_as_quote" className="text-sm font-medium">Send as quote</label>
             <Switch id="send_as_quote" checked={asQuote} disabled={isPending} onCheckedChange={toggleQuote} />
           </div>
         )}
