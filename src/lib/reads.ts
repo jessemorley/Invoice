@@ -216,7 +216,7 @@ export async function readInvoices(supabase: Supabase, userId: string, filters: 
 
   let query = supabase
     .from("invoices")
-    .select("*, clients(id, name, billing_type, color), scheduled_emails(status, scheduled_for, sent_at), entries(count)")
+    .select("*, clients(id, name, billing_type, color), scheduled_emails(status, scheduled_for, sent_at, as_quote), entries(count)")
     .eq("user_id", userId);
 
   if (status && status !== "all") query = query.eq("status", status);
@@ -237,7 +237,7 @@ export async function readInvoices(supabase: Supabase, userId: string, filters: 
 
   return (data ?? []).map((inv) => {
     const client = Array.isArray(inv.clients) ? inv.clients[0] : inv.clients;
-    const emails = (Array.isArray(inv.scheduled_emails) ? inv.scheduled_emails : inv.scheduled_emails ? [inv.scheduled_emails] : []) as Array<{ status: string; scheduled_for: string; sent_at: string | null }>;
+    const emails = (Array.isArray(inv.scheduled_emails) ? inv.scheduled_emails : inv.scheduled_emails ? [inv.scheduled_emails] : []) as Array<{ status: string; scheduled_for: string; sent_at: string | null; as_quote: boolean }>;
     const activeEmail = emails
       .filter((e) => e.status !== "cancelled")
       .sort((a, b) => b.scheduled_for.localeCompare(a.scheduled_for))[0] ?? null;
@@ -256,6 +256,7 @@ export async function readInvoices(supabase: Supabase, userId: string, filters: 
         status: activeEmail.status as InvoiceEmail["status"],
         scheduled_for: activeEmail.scheduled_for,
         sent_at: activeEmail.sent_at,
+        as_quote: activeEmail.as_quote,
       } : null,
       notes: inv.notes ?? null,
       project: inv.project ?? null,

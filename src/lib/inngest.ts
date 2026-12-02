@@ -15,6 +15,7 @@ export type SendInvoiceEmailEvent = {
     body_text: string;
     filename: string | null;
     mark_issued: boolean;
+    as_quote?: boolean; // optional: events queued by the previous build omit it
     scheduled_for: string;
   };
 };

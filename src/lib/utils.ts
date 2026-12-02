@@ -15,3 +15,8 @@ export function computeDueDate(issuedDate: string, offset: number): string {
   d.setDate(d.getDate() + offset);
   return d.toISOString().slice(0, 10);
 }
+
+export function invoicePdfFilename(businessName: string, number: string, quote = false): string {
+  const label = quote ? "Quote" : "Invoice";
+  return businessName ? `${businessName} ${label} ${number}.pdf` : `${label} ${number}.pdf`;
+}

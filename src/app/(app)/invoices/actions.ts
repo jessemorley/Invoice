@@ -7,7 +7,7 @@ import { getAuth, getAuthUserId, getAuthUser } from "@/lib/auth";
 import { fetchUninvoicedGroups, fetchSuggestedInvoiceEntries, fetchScheduledEmailForInvoice, fetchBusinessDetails, fetchInvoiceDetail, fetchFullClients, fetchWorkflowRates, fetchEntryById, fetchUserPreferences, CACHE_TAGS } from "@/lib/queries";
 import { inngest } from "@/lib/inngest";
 import type { Invoice, InvoiceStatus } from "@/lib/types";
-import { computeDueDate, lineItemTotal } from "@/lib/utils";
+import { computeDueDate, invoicePdfFilename, lineItemTotal } from "@/lib/utils";
 import { mergeBcc } from "@/lib/merge-bcc";
 
 export async function createInvoice(clientId: string): Promise<Invoice> {
@@ -219,6 +219,7 @@ export type EmailFormData = {
   body_text: string;
   scheduled_for: string;
   scheduled_date: string; // YYYY-MM-DD in user's local timezone
+  as_quote?: boolean; // draft invoices only: sent as a quote, never marks it issued
 };
 
 export type RescheduleData = {
@@ -307,7 +308,7 @@ export async function scheduleInvoiceEmail(invoiceId: string, data: EmailFormDat
   const [supabase, { userId, token }] = await Promise.all([createClient(), getAuth()]);
 
   const [invResult, business, userPrefs] = await Promise.all([
-    supabase.from("invoices").select("invoice_number").eq("id", invoiceId).eq("user_id", userId).single(),
+    supabase.from("invoices").select("invoice_number, status").eq("id", invoiceId).eq("user_id", userId).single(),
     fetchBusinessDetails(userId, token),
     fetchUserPreferences(userId, token),
   ]);
@@ -315,14 +316,13 @@ export async function scheduleInvoiceEmail(invoiceId: string, data: EmailFormDat
   if (invResult.error) throw new Error(`scheduleInvoiceEmail (fetch): ${invResult.error.message}`);
   const inv = invResult.data;
 
-  const businessName = business?.business_name ?? "";
-  const filename = businessName
-    ? `${businessName} Invoice ${inv.invoice_number}.pdf`
-    : `Invoice ${inv.invoice_number}.pdf`;
+  // Only a draft can go out as a quote; once issued it is an invoice.
+  const asQuote = !!data.as_quote && inv.status === "draft";
+  const filename = invoicePdfFilename(business?.business_name ?? "", inv.invoice_number, asQuote);
   const selfBcc = userPrefs?.bcc_self ? (await getAuthUser()).email ?? null : null;
   const bccAddress = mergeBcc(data.bcc, selfBcc);
   const ccAddress = data.cc?.trim() || null;
-  const markIssued = userPrefs?.mark_as_issued_on_send ?? false;
+  const markIssued = !asQuote && (userPrefs?.mark_as_issued_on_send ?? false);
 
   const { data: row, error } = await supabase.from("scheduled_emails").insert({
     user_id: userId,
@@ -335,6 +335,7 @@ export async function scheduleInvoiceEmail(invoiceId: string, data: EmailFormDat
     cc_address: ccAddress,
     bcc_address: bccAddress,
     mark_issued: markIssued,
+    as_quote: asQuote,
     status: "pending",
   }).select("id").single();
 
@@ -359,6 +360,7 @@ export async function scheduleInvoiceEmail(invoiceId: string, data: EmailFormDat
       body_text: data.body_text,
       filename,
       mark_issued: markIssued,
+      as_quote: asQuote,
       scheduled_for: data.scheduled_for,
     },
     ts: scheduledTs,
@@ -510,7 +512,7 @@ export async function updateScheduledEmail(scheduledEmailId: string, data: Email
     // meant .single() matched zero rows and threw "Cannot coerce the result to
     // a single JSON object" — the only way to retry from compose.
     .in("status", ["pending", "failed", "bounced"])
-    .select("user_id, invoice_id, cc_address, bcc_address, filename, mark_issued, scheduled_for")
+    .select("user_id, invoice_id, cc_address, bcc_address, filename, mark_issued, as_quote, scheduled_for")
     .single();
 
   if (error) throw new Error(`updateScheduledEmail: ${error.message}`);
@@ -538,6 +540,7 @@ export async function updateScheduledEmail(scheduledEmailId: string, data: Email
         body_text: data.body_text,
         filename: row.filename,
         mark_issued: row.mark_issued,
+        as_quote: row.as_quote,
         scheduled_for: data.scheduled_for,
       },
       ts: new Date(data.scheduled_for).getTime(),
@@ -561,7 +564,7 @@ export async function rescheduleScheduledEmail(scheduledEmailId: string, data: R
     // Reschedule, so "pending" alone would throw on .single(). See
     // updateScheduledEmail for the same fix.
     .in("status", ["pending", "failed", "bounced"])
-    .select("user_id, invoice_id, to_address, cc_address, bcc_address, subject, body_text, filename, mark_issued")
+    .select("user_id, invoice_id, to_address, cc_address, bcc_address, subject, body_text, filename, mark_issued, as_quote")
     .single();
 
   if (error) throw new Error(`rescheduleScheduledEmail: ${error.message}`);
@@ -586,6 +589,7 @@ export async function rescheduleScheduledEmail(scheduledEmailId: string, data: R
         body_text: row.body_text,
         filename: row.filename,
         mark_issued: row.mark_issued,
+        as_quote: row.as_quote,
         scheduled_for: scheduledFor,
       },
       ts: new Date(scheduledFor).getTime(),
@@ -617,7 +621,7 @@ export async function sendScheduledEmailNow(scheduledEmailId: string): Promise<v
     .eq("id", scheduledEmailId)
     .in("status", ["pending", "failed", "bounced"])
     .eq("user_id", userId)
-    .select("user_id, invoice_id, to_address, cc_address, bcc_address, subject, body_text, filename, mark_issued, scheduled_for")
+    .select("user_id, invoice_id, to_address, cc_address, bcc_address, subject, body_text, filename, mark_issued, as_quote, scheduled_for")
     .single();
 
   if (error) throw new Error(`sendScheduledEmailNow: ${error.message}`);
@@ -640,6 +644,7 @@ export async function sendScheduledEmailNow(scheduledEmailId: string): Promise<v
       body_text: row.body_text,
       filename: row.filename,
       mark_issued: row.mark_issued,
+      as_quote: row.as_quote,
       scheduled_for: row.scheduled_for,
     },
     // ts omitted = send immediately

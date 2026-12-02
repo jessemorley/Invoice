@@ -48,6 +48,7 @@ export type InvoiceEmail = {
   status: "pending" | "sent" | "failed" | "bounced";
   scheduled_for: string;
   sent_at: string | null;
+  as_quote?: boolean; // optional: rows saved in IndexedDB before this field existed lack it
 };
 
 export type ComposePrefill = {

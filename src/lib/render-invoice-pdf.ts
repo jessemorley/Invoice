@@ -2,9 +2,9 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import React from "react";
 import { fetchInvoiceDetail, fetchBusinessDetails, fetchInvoiceSequence } from "@/lib/queries";
 import { InvoiceDocument } from "@/components/invoice-document";
-import { computeDueDate } from "@/lib/utils";
+import { computeDueDate, invoicePdfFilename } from "@/lib/utils";
 
-export async function renderInvoicePdf(invoiceId: string, userId: string, token: string) {
+export async function renderInvoicePdf(invoiceId: string, userId: string, token: string, { quote = false } = {}) {
   const [invoice, business] = await Promise.all([
     fetchInvoiceDetail(invoiceId, userId, token),
     fetchBusinessDetails(userId, token),
@@ -22,15 +22,13 @@ export async function renderInvoicePdf(invoiceId: string, userId: string, token:
   const element = React.createElement(InvoiceDocument, {
     invoice: { ...invoice, due_date: dueDate },
     business: business ?? ({} as NonNullable<typeof business>),
+    quote,
   });
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const buffer = await renderToBuffer(element as any);
   const bytes = new Uint8Array(buffer);
-  const businessName = business?.business_name ?? "";
-  const filename = businessName
-    ? `${businessName} Invoice ${invoice.number}.pdf`
-    : `Invoice ${invoice.number}.pdf`;
+  const filename = invoicePdfFilename(business?.business_name ?? "", invoice.number, quote);
 
   return { bytes, filename };
 }

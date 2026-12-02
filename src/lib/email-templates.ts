@@ -14,6 +14,10 @@ export const TEMPLATE_PLACEHOLDERS = [
 export const DEFAULT_INVOICE_TEMPLATE =
   "Hi {client_name},\n\nPlease find attached invoice {invoice_number} for {amount} due {due_date}.\n\nThanks,\n{business_name}";
 
+// ponytail: fixed text, no settings field; add a quote_email_template column if it needs editing.
+export const DEFAULT_QUOTE_TEMPLATE =
+  "Hi {client_name},\n\nPlease find attached quote {invoice_number} for {amount}. Let me know if you'd like any changes before I issue the invoice.\n\nThanks,\n{business_name}";
+
 export const DEFAULT_FOLLOWUP_TEMPLATE =
   "Hi {client_name},\n\nJust a friendly reminder that invoice {invoice_number} for {amount} (due {due_date}) is now due for payment.\n\nIf you've already paid, please disregard this email.\n\nThanks,\n{business_name}";
 
