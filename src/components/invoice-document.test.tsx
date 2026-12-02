@@ -27,6 +27,7 @@ describe("InvoiceDocument", () => {
   it("is an invoice with dates and payment details by default", () => {
     const out = text(InvoiceDocument({ invoice, business }));
     expect(out).toContain("Invoice No");
+    expect(out).toContain("Dates");
     expect(out).toContain("Due");
     expect(out).toContain("BSB 062-000");
     expect(out).toContain("USI99");
@@ -36,9 +37,15 @@ describe("InvoiceDocument", () => {
     const out = text(InvoiceDocument({ invoice, business, quote: true }));
     expect(out).toContain("Quote No");
     expect(out).not.toContain("Invoice");
+    expect(out).not.toContain("Dates");
     expect(out).not.toContain("Issued");
     expect(out).not.toContain("Due");
     expect(out).not.toContain("BSB");
     expect(out).not.toContain("USI99");
+  });
+
+  it("drops the Dates label on a draft with no dates", () => {
+    const draft = { ...invoice, issued_date: null, due_date: null };
+    expect(text(InvoiceDocument({ invoice: draft, business }))).not.toContain("Dates");
   });
 });

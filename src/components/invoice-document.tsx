@@ -254,6 +254,8 @@ type Props = {
 export function InvoiceDocument({ invoice, business, quote = false }: Props) {
   const { client } = invoice;
   const docLabel = quote ? "Quote" : "Invoice";
+  // No dates to show (a quote, or a draft not yet issued): drop the "Dates" label and its rule too.
+  const showDates = !quote && !!(invoice.issued_date || invoice.due_date);
   const showSuper = client.pays_super && client.show_super_on_invoice;
   const showSuperDetails = client.pays_super;
   const superRatePct = Math.round(client.super_rate * 100);
@@ -293,9 +295,9 @@ export function InvoiceDocument({ invoice, business, quote = false }: Props) {
         </View>
 
         <View style={[s.row, { height: MID_ROW }]}>
-          <View style={[s.left, s.br, s.bb, s.split, { paddingTop: 12 }]}>
+          <View style={[s.left, s.br, showDates ? s.bb : {}, s.split, { paddingTop: 12 }]}>
             <Text>{invoice.number}</Text>
-            <Text>Dates</Text>
+            {showDates ? <Text>Dates</Text> : null}
           </View>
           <View style={[s.right, { paddingTop: 12 }]}>
             <Text>{client.name}</Text>
@@ -308,8 +310,8 @@ export function InvoiceDocument({ invoice, business, quote = false }: Props) {
 
         <View style={[s.row, s.bb, { height: MID_ROW }]}>
           <View style={[s.left, s.br, { paddingTop: 12 }]}>
-            {!quote && invoice.issued_date ? <Text>Issued{"\n"}{fmtDateShort(invoice.issued_date)}</Text> : null}
-            {!quote && invoice.due_date ?<Text style={s.gap}>Due{"\n"}{fmtDateShort(invoice.due_date)}</Text> : null}
+            {showDates && invoice.issued_date ? <Text>Issued{"\n"}{fmtDateShort(invoice.issued_date)}</Text> : null}
+            {showDates && invoice.due_date ? <Text style={s.gap}>Due{"\n"}{fmtDateShort(invoice.due_date)}</Text> : null}
           </View>
           <View style={[s.right, { paddingTop: 12 }]}>
             {invoice.project ? <Text>Project{"\n"}{invoice.project}</Text> : null}
