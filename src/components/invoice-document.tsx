@@ -247,10 +247,15 @@ function Total({ label, value }: { label: string; value: number }) {
 type Props = {
   invoice: InvoiceDetail;
   business: BusinessDetails;
+  /** Sent for approval: "Quote" wording, no dates, no payment details. */
+  quote?: boolean;
 };
 
-export function InvoiceDocument({ invoice, business }: Props) {
+export function InvoiceDocument({ invoice, business, quote = false }: Props) {
   const { client } = invoice;
+  const docLabel = quote ? "Quote" : "Invoice";
+  // No dates to show (a quote, or a draft not yet issued): drop the "Dates" label and its rule too.
+  const showDates = !quote && !!(invoice.issued_date || invoice.due_date);
   const showSuper = client.pays_super && client.show_super_on_invoice;
   const showSuperDetails = client.pays_super;
   const superRatePct = Math.round(client.super_rate * 100);
@@ -281,18 +286,18 @@ export function InvoiceDocument({ invoice, business }: Props) {
               {business.address ? <Text>{business.address}</Text> : null}
               {business.suburb ? <Text>{business.suburb}</Text> : null}
             </View>
-            <Text>Invoice No</Text>
+            <Text>{docLabel} No</Text>
           </View>
           <View style={[s.right, s.split, { paddingTop: 18 }]}>
-            <Text style={s.title}>Invoice</Text>
+            <Text style={s.title}>{docLabel}</Text>
             <Text>To</Text>
           </View>
         </View>
 
         <View style={[s.row, { height: MID_ROW }]}>
-          <View style={[s.left, s.br, s.bb, s.split, { paddingTop: 12 }]}>
+          <View style={[s.left, s.br, showDates ? s.bb : {}, s.split, { paddingTop: 12 }]}>
             <Text>{invoice.number}</Text>
-            <Text>Dates</Text>
+            {showDates ? <Text>Dates</Text> : null}
           </View>
           <View style={[s.right, { paddingTop: 12 }]}>
             <Text>{client.name}</Text>
@@ -305,8 +310,8 @@ export function InvoiceDocument({ invoice, business }: Props) {
 
         <View style={[s.row, s.bb, { height: MID_ROW }]}>
           <View style={[s.left, s.br, { paddingTop: 12 }]}>
-            {invoice.issued_date ? <Text>Issued{"\n"}{fmtDateShort(invoice.issued_date)}</Text> : null}
-            {invoice.due_date ? <Text style={s.gap}>Due{"\n"}{fmtDateShort(invoice.due_date)}</Text> : null}
+            {showDates && invoice.issued_date ? <Text>Issued{"\n"}{fmtDateShort(invoice.issued_date)}</Text> : null}
+            {showDates && invoice.due_date ? <Text style={s.gap}>Due{"\n"}{fmtDateShort(invoice.due_date)}</Text> : null}
           </View>
           <View style={[s.right, { paddingTop: 12 }]}>
             {invoice.project ? <Text>Project{"\n"}{invoice.project}</Text> : null}
@@ -339,10 +344,10 @@ export function InvoiceDocument({ invoice, business }: Props) {
         {/* Spacer + notes (left) and totals (right) fill the rest of the page */}
         <View style={[s.row, { flex: 1, minHeight: TOTALS_MIN }]} wrap={false}>
           <View style={[s.left, s.br, s.bb, s.notes]}>
-            {(business.bsb || business.account_number)
+            {!quote && (business.bsb || business.account_number)
               ? <Text>Pay to{"\n"}BSB {business.bsb}  Account {business.account_number}</Text>
               : null}
-            {showSuperDetails && (business.super_fund || business.super_usi) ? (
+            {!quote && showSuperDetails && (business.super_fund || business.super_usi) ? (
               <Text style={s.gap}>
                 {business.super_fund
                   ? `${business.super_fund}\nMember ${business.super_member_number}, ABN ${business.super_fund_abn}`

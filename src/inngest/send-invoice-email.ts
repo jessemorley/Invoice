@@ -117,6 +117,7 @@ export const sendInvoiceEmail = inngest.createFunction(
       body_text,
       filename,
       mark_issued,
+      as_quote = false,
     } = event.data;
 
     const supabase = createClient(
@@ -144,7 +145,7 @@ export const sendInvoiceEmail = inngest.createFunction(
       // out over the network to this same Next.js process, which needed
       // NEXTJS_BASE_URL, INTERNAL_API_SECRET and the Vercel bypass secret to
       // come back in. The POST route stays for any out-of-process caller.
-      const result = await renderInvoicePdf(invoice_id, user_id, userToken);
+      const result = await renderInvoicePdf(invoice_id, user_id, userToken, { quote: as_quote });
       if (!result) throw new NonRetriableError(`Invoice ${invoice_id} not found`);
 
       const pdfBytes = result.bytes;
@@ -199,7 +200,7 @@ export const sendInvoiceEmail = inngest.createFunction(
 
     // Best-effort push notification — never fail the job over a notification.
     await sendPushToUser(user_id, {
-      title: "✉️ Invoice sent",
+      title: as_quote ? "✉️ Quote sent" : "✉️ Invoice sent",
       body: `${subject} was delivered to ${to_address}.`,
       url: "/?view=invoices",
       tag: `sent-${invoice_id}`,
@@ -207,7 +208,7 @@ export const sendInvoiceEmail = inngest.createFunction(
       console.error(JSON.stringify({ event: "invoice_sent_push_failed", invoice_id, error: err?.message }));
     });
 
-    if (mark_issued && invoice_id) {
+    if (mark_issued && !as_quote && invoice_id) {
       await supabase
         .from("invoices")
         .update({ status: "issued" })

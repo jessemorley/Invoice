@@ -7,10 +7,11 @@ import { scheduleInvoiceEmail, scheduleFreeEmail, cancelScheduledEmail, updateSc
 import type { EmailFormData } from "@/app/(app)/invoices/actions";
 import { invalidate } from "@/lib/invalidate";
 import { toast } from "sonner";
-import { DEFAULT_INVOICE_TEMPLATE, invoiceTemplateVars, renderEmailTemplate } from "@/lib/email-templates";
+import { DEFAULT_INVOICE_TEMPLATE, DEFAULT_QUOTE_TEMPLATE, invoiceTemplateVars, renderEmailTemplate } from "@/lib/email-templates";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import {
   AdaptiveSheet,
   AdaptiveSheetContent,
@@ -65,9 +66,12 @@ function getPresets(): { label: string; date: Date | null }[] {
   ];
 }
 
-function defaultBody(invoice: InvoiceDetail, businessName: string, userName: string, template?: string | null): string {
-  return renderEmailTemplate(template ?? DEFAULT_INVOICE_TEMPLATE, invoiceTemplateVars(invoice, businessName, userName));
+function defaultBody(invoice: InvoiceDetail, businessName: string, userName: string, template?: string | null, quote = false): string {
+  const tpl = quote ? DEFAULT_QUOTE_TEMPLATE : (template ?? DEFAULT_INVOICE_TEMPLATE);
+  return renderEmailTemplate(tpl, invoiceTemplateVars(invoice, businessName, userName));
 }
+
+const docLabel = (quote: boolean) => (quote ? "Quote" : "Invoice");
 
 interface EmailChipInputProps {
   chips: string[];
@@ -182,6 +186,19 @@ function ComposeContent({ invoice, businessName, userName = "", bodyTemplate, on
   const [subject, setSubject] = useState(initialSubject ?? (invoice ? `Invoice ${invoice.number}` : ""));
   const [body, setBody] = useState(() => initialBody ?? (invoice ? defaultBody(invoice, businessName, userName, bodyTemplate) : ""));
   const [scheduledFor, setScheduledFor] = useState<Date | null>(initialScheduledFor ?? null);
+  const [asQuote, setAsQuote] = useState(false);
+  // Only a fresh send of a draft can go out as a quote; edits keep the row's own choice.
+  const canQuote = !!invoice && !editingId && invoice.status === "draft";
+
+  // Swap subject and message to match, but only where they're still the untouched default.
+  function toggleQuote(next: boolean) {
+    if (!invoice) return;
+    if (subject === `${docLabel(asQuote)} ${invoice.number}`) setSubject(`${docLabel(next)} ${invoice.number}`);
+    if (body === defaultBody(invoice, businessName, userName, bodyTemplate, asQuote)) {
+      setBody(defaultBody(invoice, businessName, userName, bodyTemplate, next));
+    }
+    setAsQuote(next);
+  }
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -242,6 +259,7 @@ function ComposeContent({ invoice, businessName, userName = "", bodyTemplate, on
           body_text: body,
           scheduled_for: resolvedSendAt.toISOString(),
           scheduled_date: toLocalDateStr(resolvedSendAt),
+          as_quote: canQuote && asQuote,
         };
 
         if (editingId) {
@@ -291,7 +309,7 @@ function ComposeContent({ invoice, businessName, userName = "", bodyTemplate, on
       <div className="px-6 py-5 border-b flex items-center justify-between">
         <h2 className="text-base font-semibold">
           {invoice
-            ? (editingId ? `Edit email — Invoice ${invoice.number}` : `Send Invoice ${invoice.number}`)
+            ? (editingId ? `Edit email — Invoice ${invoice.number}` : `Send ${docLabel(asQuote)} ${invoice.number}`)
             : (editingId ? "Edit email" : "New email")}
         </h2>
         <button
@@ -407,6 +425,13 @@ function ComposeContent({ invoice, businessName, userName = "", bodyTemplate, on
               onInputChange={setBccInput}
               onConfirmInput={confirmBccInput}
             />
+          </div>
+        )}
+
+        {canQuote && (
+          <div className="flex items-center justify-between gap-4">
+            <label htmlFor="send_as_quote" className="text-sm font-medium">Send as quote</label>
+            <Switch id="send_as_quote" checked={asQuote} disabled={isPending} onCheckedChange={toggleQuote} />
           </div>
         )}
 

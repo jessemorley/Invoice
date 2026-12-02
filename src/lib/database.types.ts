@@ -579,6 +579,7 @@ export type Database = {
       }
       scheduled_emails: {
         Row: {
+          as_quote: boolean
           bcc_address: string | null
           body_text: string
           bounce_cleared_at: string | null
@@ -599,6 +600,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          as_quote?: boolean
           bcc_address?: string | null
           body_text: string
           bounce_cleared_at?: string | null
@@ -619,6 +621,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          as_quote?: boolean
           bcc_address?: string | null
           body_text?: string
           bounce_cleared_at?: string | null

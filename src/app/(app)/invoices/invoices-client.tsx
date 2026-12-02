@@ -174,7 +174,8 @@ function EmailBadge({ email, showDate = false }: { email: InvoiceEmail; showDate
 // Email chip: icon carries the status, the label is just when — "13 Aug" / "Yesterday".
 function emailChip(email: InvoiceEmail | null): { text: string; icon: typeof Send; destructive?: boolean } | null {
   if (email?.status === "sent") {
-    return { text: email.sent_at ? formatDateShortRelative(toLocalDateStr(new Date(email.sent_at))) : "Sent", icon: Send };
+    const when = email.sent_at ? formatDateShortRelative(toLocalDateStr(new Date(email.sent_at))) : "Sent";
+    return { text: email.as_quote ? `Quote ${when}` : when, icon: Send };
   }
   if (email?.status === "pending") {
     return { text: formatDateShortRelative(toLocalDateStr(new Date(email.scheduled_for))), icon: Clock };
