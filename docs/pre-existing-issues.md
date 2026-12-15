@@ -10,13 +10,6 @@ When you hit one of these during a task, do **not** fix it inline — that bloat
 
 ## Open
 
-### type error: `expect` not found — src/components/invoice-document.test.tsx:49
-
-- First noted: 2026-12-15
-- Rule: `tsc` TS2304
-- Symptom: `Cannot find name 'expect'` under `npx tsc --noEmit` (likely a missing `import { expect } from "vitest"`). `npm run build` excludes test files, so it does not fail.
-- Fix: not attempted. Seen on `main` at 1662aee during the Own Brand mobile label change.
-
 ### type error: `cc_address` optional vs nullable — src/components/sent-email-sheet.test.tsx:16
 
 - First noted: 2026-08-12
