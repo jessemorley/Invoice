@@ -240,6 +240,10 @@ function EntryRow({
   onEdit: (entry: Entry) => void;
 }) {
   const description = entry.label || entry.description || entry.workflow_type;
+  // Desktop shows the brand alongside; mobile has room for one, so Own Brand shows the brand
+  const mobileDescription =
+    entry.label || entry.description ||
+    (entry.workflow_type === "Own Brand" && entry.brand) || entry.workflow_type;
   const total = entry.base_amount + entry.bonus_amount;
   const isFuture = entry.date > todayInSydney();
   const status = entry.invoice?.status ?? "uninvoiced";
@@ -259,13 +263,13 @@ function EntryRow({
             <>
               <span className="text-[13px] text-foreground truncate block">{entry.client.name}</span>
               <span className="text-[13px] text-muted-foreground truncate block">
-                {description}
+                {mobileDescription}
               </span>
             </>
           ) : (
             <>
               <span className="text-sm font-medium text-foreground truncate block">
-                {description}
+                {mobileDescription}
               </span>
               <span className="text-xs text-muted-foreground tabular-nums mt-0.5 block">
                 {formatDate(entry.date)}
