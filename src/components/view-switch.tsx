@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { readCache, writeCache } from "@/lib/view-cache";
 import type { InvalidationTag } from "@/lib/invalidate";
+import { useCurrentUser } from "@/components/current-user-context";
 import { useActiveView, type ViewId } from "@/components/active-view-context";
 import type { DashboardData, DashboardEmail, Entry, Expense, Client, WorkflowRate, Invoice } from "@/lib/types";
 import type { BusinessDetails, InvoiceSequence, UserPreferences, TaxFyTotals, SuggestedInvoice } from "@/lib/queries";
@@ -71,15 +72,11 @@ const TAG_TO_VIEWS: Record<InvalidationTag, ViewId[]> = {
 
 const CACHED_VIEWS = ["dashboard", "entries", "invoices", "clients", "expenses", "settings", "tax", "emails"] as const satisfies readonly ViewId[];
 
-export function ViewSwitch({
-  userId,
-  userEmail,
-  userName,
-}: {
-  userId: string;
-  userEmail: string;
-  userName: string;
-}) {
+export function ViewSwitch() {
+  const user = useCurrentUser();
+  const userId = user?.id;
+  const userEmail = user?.email ?? "";
+  const userName = user?.name ?? "";
   const { view, settingsTab } = useActiveView();
 
   const [dashboardData, setDashboardData] = useState<DashboardState>(null);
@@ -102,6 +99,8 @@ export function ViewSwitch({
   // fetched: a saved copy never overwrites newer data.
   // Declared before the reveal effect so cacheReady is set before any fetch.
   useEffect(() => {
+    // Not hydrated yet, or signed out (the loaders then go to /login)
+    if (!userId) return;
     cacheReady.current = readCache(userId, CACHED_VIEWS).then((cached) => {
       function fill<T>(set: Dispatch<SetStateAction<T | null>>, v: ViewId) {
         const value = cached[v as (typeof CACHED_VIEWS)[number]];
@@ -138,7 +137,8 @@ export function ViewSwitch({
       case "tax":       load = loadTaxViewData().then(save).then(setTaxData); break;
       case "emails":    load = loadEmailsViewData().then(save).then(setEmailsData); break;
     }
-    // A cached page can outlive the session; the proxy's redirect never runs.
+    // The page is static and carries no session check, so this is what sends a
+    // signed-out user to /login.
     load.catch((e) => {
       if (e instanceof SignedOutError) window.location.replace("/login");
       else throw e;

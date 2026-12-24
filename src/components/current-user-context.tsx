@@ -1,22 +1,19 @@
 "use client";
 
-import { createContext, useContext } from "react";
-
-export type CurrentUser = { name: string; email: string };
+import { createContext, useContext, useSyncExternalStore } from "react";
+import { readStoredUser, type CurrentUser } from "@/lib/stored-user";
 
 const CurrentUserContext = createContext<CurrentUser | null>(null);
 
-export function CurrentUserProvider({
-  user,
-  children,
-}: {
-  user: CurrentUser;
-  children: React.ReactNode;
-}) {
+const subscribe = () => () => {};
+
+/** Reads the user on the device, so the page itself is static and the same for everyone. */
+export function CurrentUserProvider({ children }: { children: React.ReactNode }) {
+  const user = useSyncExternalStore(subscribe, readStoredUser, () => null);
   return <CurrentUserContext.Provider value={user}>{children}</CurrentUserContext.Provider>;
 }
 
-/** Null until the layout's auth fetch resolves, so callers must handle absence. */
+/** Null in the prerendered HTML and when signed out, so callers must handle absence. */
 export function useCurrentUser(): CurrentUser | null {
   return useContext(CurrentUserContext);
 }

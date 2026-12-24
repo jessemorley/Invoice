@@ -49,7 +49,7 @@ export function loadSw(build: string | null = "abc123") {
     navigator: { setAppBadge: vi.fn(async () => {}), clearAppBadge: vi.fn(async () => {}) },
   };
   const fetch = vi.fn(async () => res("network"));
-  vm.runInNewContext(SRC, { self, caches, fetch, URL, Promise, console });
+  vm.runInNewContext(SRC, { self, caches, fetch, URL, Promise, console, setTimeout: (...a: Parameters<typeof setTimeout>) => setTimeout(...a) });
 
   async function request(path: string, init: { method?: string; mode?: string } = {}) {
     const url = path.startsWith("http") ? path : ORIGIN + path;
