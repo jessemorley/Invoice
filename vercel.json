@@ -1,7 +1,3 @@
 {
-  "functions": {
-    "src/app/**/*.ts": {
-      "regions": ["syd1"]
-    }
-  }
+  "regions": ["syd1"]
 }
