@@ -20,7 +20,7 @@ import { LargeTitle, TAB_TRIGGER, useCollapsingTitle } from "@/components/large-
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, RefreshCw, Search } from "lucide-react";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
-import { ClientSquircle } from "@/components/client-squircle";
+import { ClientChip } from "@/components/client-chip";
 import { InvoiceStatusBadge, INVOICE_STATUS_COLOR } from "@/components/invoice-status-badge";
 
 type ViewMode = "invoice" | "week" | "none";
@@ -177,12 +177,11 @@ function SkeletonRow() {
           <Skeleton className="h-3 w-16" />
         </div>
       </div>
-      {/* Desktop — size-7 squircle drives row height to match the real row */}
+      {/* Desktop — the client chip (30px) drives row height to match the real row */}
       <div className="hidden md:flex items-center gap-3 px-4 py-3">
         <Skeleton className="h-3 w-20 shrink-0" />
-        <div className="w-52 shrink-0 pl-2 flex items-center gap-3">
-          <Skeleton className="size-7 shrink-0" style={{ borderRadius: "30%" }} />
-          <Skeleton className="h-3 flex-1" />
+        <div className="w-52 shrink-0 pl-2">
+          <Skeleton className="h-[30px] w-32 rounded-full" />
         </div>
         <Skeleton className="h-3 flex-1" />
         <Skeleton className="h-3 w-20 shrink-0" />
@@ -295,11 +294,8 @@ function EntryRow({
           {formatDate(entry.date)}
         </span>
         {showClient && (
-          <div className="w-52 shrink-0 pl-2 flex items-center gap-3">
-            <ClientSquircle name={entry.client.name} color={entry.client.color} />
-            <span className="text-sm font-medium text-foreground truncate">
-              {entry.client.name}
-            </span>
+          <div className="w-52 shrink-0 pl-2 flex">
+            <ClientChip name={entry.client.name} color={entry.client.color} />
           </div>
         )}
         <div className="flex flex-1 min-w-0 items-center gap-2">
