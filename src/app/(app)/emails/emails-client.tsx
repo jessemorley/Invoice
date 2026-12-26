@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ClientChip } from "@/components/client-chip";
 import { ClientSquircle } from "@/components/client-squircle";
 import { EmailComposeSheet } from "@/components/email-compose-sheet";
 import { SentEmailSheet } from "@/components/sent-email-sheet";
@@ -85,10 +86,7 @@ function SkeletonTableRows({ count = 6 }: { count?: number }) {
         <TableRow key={i}>
           <TableCell className="py-3 pl-4 pr-0 w-10"><Skeleton className="size-4" /></TableCell>
           <TableCell className="py-3 px-6 w-72">
-            <div className="flex items-center gap-3">
-              <Skeleton className="size-6 rounded-md" />
-              <Skeleton className="h-4 w-24" />
-            </div>
+            <Skeleton className="h-[30px] w-48 rounded-full" />
           </TableCell>
           <TableCell className="py-3 px-6"><Skeleton className="h-4 w-72 max-w-full" /></TableCell>
           <TableCell className="py-3 px-2 w-8"><Skeleton className="size-3.5 ml-auto" /></TableCell>
@@ -231,7 +229,7 @@ function SkeletonMobileRows({ count = 6 }: { count?: number }) {
     <>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="flex items-start gap-3 px-4 py-3.5">
-          <Skeleton className="size-8 rounded-lg shrink-0" />
+          <Skeleton className="size-8 rounded-full shrink-0" />
           <div className="flex-1 flex flex-col gap-1.5 min-w-0">
             <Skeleton className="h-4 w-40" />
             <Skeleton className="h-4 w-56 max-w-full" />
@@ -292,7 +290,7 @@ function EmailsTable({
               <div className="flex items-start gap-3 px-4 py-3.5 cursor-pointer">
                 <ClientSquircle
                   {...emailSquircleProps(email)}
-                  className="size-8 shrink-0"
+                  className="size-8 shrink-0 rounded-full"
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -347,12 +345,8 @@ function EmailsTable({
                   />
                 </TableCell>
                 <TableCell className="py-3 px-6 w-72">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <ClientSquircle
-                      {...emailSquircleProps(email)}
-                      className="size-[22px] shrink-0"
-                    />
-                    <span className="text-sm truncate">{addresses[0]}</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ClientChip {...emailSquircleProps(email)} label={addresses[0]} />
                     {addresses.length > 1 && (
                       <span className="text-xs text-muted-foreground border rounded-full px-1.5 py-px shrink-0">
                         +{addresses.length - 1}

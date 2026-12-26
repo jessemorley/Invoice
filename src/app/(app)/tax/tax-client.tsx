@@ -13,7 +13,7 @@ import { HeaderUserAvatar } from "@/components/header-user-avatar";
 import { LargeTitle, useCollapsingTitle } from "@/components/large-title";
 import { cn } from "@/lib/utils";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { ClientSquircle } from "@/components/client-squircle";
+import { ClientChip } from "@/components/client-chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -366,10 +366,7 @@ export function TaxClient({ fyTotals }: { fyTotals?: TaxFyTotals[] }) {
               <CardContent className="flex flex-col divide-y divide-border">
                 {topClients.map(({ client, income: clientIncome }) => (
                   <div key={client.id} className="flex items-center justify-between py-2.5">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <ClientSquircle name={client.name} color={client.color} className="size-[22px] shrink-0" />
-                      <span className="text-sm text-muted-foreground truncate">{client.name}</span>
-                    </div>
+                    <ClientChip name={client.name} color={client.color} />
                     <span className="text-sm tabular-nums shrink-0 ml-2">{formatAUD(clientIncome)}</span>
                   </div>
                 ))}
