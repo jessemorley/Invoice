@@ -110,7 +110,7 @@ const EMAIL_CHIP: Record<InvoiceEmail["status"], { icon: typeof Send; label: str
 
 // Outlined like ClientChip, or tinted red when the email needs attention (over the
 // page background, like the status pill, hence the one-colour gradient). The
-// icon carries sent/scheduled, so those show just the date.
+// icon carries sent/scheduled, so those show just the date. Quotes say so.
 function EmailChip({ email }: { email: InvoiceEmail }) {
   const { icon: Icon, label } = EMAIL_CHIP[email.status];
   const isError = email.status === "failed" || email.status === "bounced";
@@ -127,9 +127,10 @@ function EmailChip({ email }: { email: InvoiceEmail }) {
       {at ? (
         <>
           <span className="sr-only">{label}</span>
+          {email.as_quote && "Quote "}
           {formatDateShort(toLocalDateStr(new Date(at)))}
         </>
-      ) : label}
+      ) : email.as_quote ? `Quote ${label.toLowerCase()}` : label}
     </span>
   );
 }
@@ -459,7 +460,7 @@ export function InvoicesClient({ invoices: initialInvoices = EMPTY_INVOICES, uni
                 <SortableTableHead className={cn(tableHeadCellBase, "w-24")} {...sh("number")}>Number</SortableTableHead>
                 <SortableTableHead className={cn(tableHeadCellBase, "w-28")} {...sh("issued_date")}>Issued</SortableTableHead>
                 <SortableTableHead className={cn(tableHeadCellBase)} {...sh("client")}>Client</SortableTableHead>
-                <TableHead className={cn(tableHeadCellBase, "w-40")}>Email</TableHead>
+                <TableHead className={cn(tableHeadCellBase, "w-48")}>Email</TableHead>
                 <SortableTableHead className={cn(tableHeadCellBase, "w-32")} align="right" {...sh("total")}>Total</SortableTableHead>
                 <SortableTableHead className={cn(tableHeadCellBase, "w-40")} align="right" {...sh("status")}>Status</SortableTableHead>
               </TableRow>
