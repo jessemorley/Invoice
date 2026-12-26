@@ -293,14 +293,16 @@ function SkeletonMobileCards({ count = 6 }: { count?: number }) {
     <div className="px-4 py-4 flex flex-col gap-3">
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="rounded-xl border dark:border-white/15 overflow-hidden">
-          <div className="flex items-center justify-between bg-card px-3 py-3">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-4 w-20" />
+          {/* Client chip (30px) and email chip (29.5px) drive InvoiceCard's height */}
+          <div className="flex items-center gap-3 bg-card px-3 py-3">
+            <Skeleton className="h-3 w-12" />
+            <Skeleton className="h-[30px] w-28 rounded-full" />
+            <Skeleton className="ml-auto h-3 w-16" />
           </div>
           <div className="flex items-center gap-3 border-t dark:border-white/15 bg-muted dark:bg-black px-3 py-1.5">
-            <Skeleton className="h-5 w-28 rounded-full" />
-            <Skeleton className="h-5 w-14 rounded-full" />
-            <Skeleton className="ml-auto h-3 w-12" />
+            <Skeleton className="h-3 w-12" />
+            <Skeleton className="h-[29.5px] w-24 rounded-full" />
+            <Skeleton className="ml-auto h-[27.5px] w-16 rounded-full" />
           </div>
         </div>
       ))}
@@ -682,67 +684,66 @@ export function InvoicesClient({ invoices: initialInvoices = EMPTY_INVOICES, uni
         <LargeTitle>Invoices</LargeTitle>
         {/* Tabs and status chips share one sideways-scrolling row. overflow-y-hidden
             because overflow-x-auto alone implies overflow-y:auto, which lets focus
-            rings scroll the row vertically by a pixel or two. */}
-        {!loading && (
-          <div className="overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div className="flex w-max items-center gap-2 px-4 pt-3">
-              <Tabs
-                value={listMode}
-                onValueChange={(v) => setListMode(v as typeof listMode)}
-                className="gap-0"
-              >
-                <TabsList className="bg-transparent p-0 gap-2 h-auto">
-                  <TabsTrigger value="invoices" className={TAB_TRIGGER}>Invoices</TabsTrigger>
-                  <TabsTrigger value="suggested" className={TAB_TRIGGER}>
-                    Suggested
-                    {suggested.length > 0 && (
-                      <span className="ml-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground leading-none">
-                        {suggested.length}
-                      </span>
+            rings scroll the row vertically by a pixel or two. Shown while loading
+            too, so the list doesn't jump down when it arrives. */}
+        <div className="overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex w-max items-center gap-2 px-4 pt-3">
+            <Tabs
+              value={listMode}
+              onValueChange={(v) => setListMode(v as typeof listMode)}
+              className="gap-0"
+            >
+              <TabsList className="bg-transparent p-0 gap-2 h-auto">
+                <TabsTrigger value="invoices" className={TAB_TRIGGER}>Invoices</TabsTrigger>
+                <TabsTrigger value="suggested" className={TAB_TRIGGER}>
+                  Suggested
+                  {suggested.length > 0 && (
+                    <span className="ml-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground leading-none">
+                      {suggested.length}
+                    </span>
+                  )}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <span className="h-5 w-px shrink-0 bg-border" aria-hidden />
+            {/* Status chips stack as OR filters; tapping an active one clears it.
+                Suggestions have no status, so the chips grey out on that tab. */}
+            <div
+              className={cn(
+                "flex items-center gap-1.5 transition-opacity",
+                listMode === "suggested" && "opacity-40"
+              )}
+            >
+              {STATUS_TABS.map((tab) => {
+                const active = statusFilters.includes(tab.value);
+                return (
+                  <button
+                    key={tab.value}
+                    type="button"
+                    disabled={listMode === "suggested"}
+                    onClick={() =>
+                      setStatusFilters((prev) =>
+                        prev.includes(tab.value)
+                          ? prev.filter((v) => v !== tab.value)
+                          : [...prev, tab.value]
+                      )
+                    }
+                    aria-pressed={active}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] whitespace-nowrap transition-colors",
+                      active
+                        ? "border-transparent bg-primary text-primary-foreground font-medium pr-2"
+                        : "text-muted-foreground"
                     )}
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
-              <span className="h-5 w-px shrink-0 bg-border" aria-hidden />
-              {/* Status chips stack as OR filters; tapping an active one clears it.
-                  Suggestions have no status, so the chips grey out on that tab. */}
-              <div
-                className={cn(
-                  "flex items-center gap-1.5 transition-opacity",
-                  listMode === "suggested" && "opacity-40"
-                )}
-              >
-                {STATUS_TABS.map((tab) => {
-                  const active = statusFilters.includes(tab.value);
-                  return (
-                    <button
-                      key={tab.value}
-                      type="button"
-                      disabled={listMode === "suggested"}
-                      onClick={() =>
-                        setStatusFilters((prev) =>
-                          prev.includes(tab.value)
-                            ? prev.filter((v) => v !== tab.value)
-                            : [...prev, tab.value]
-                        )
-                      }
-                      aria-pressed={active}
-                      className={cn(
-                        "flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] whitespace-nowrap transition-colors",
-                        active
-                          ? "border-transparent bg-primary text-primary-foreground font-medium pr-2"
-                          : "text-muted-foreground"
-                      )}
-                    >
-                      {tab.label}
-                      {active && <X className="size-3.5 opacity-80" />}
-                    </button>
-                  );
-                })}
-              </div>
+                  >
+                    {tab.label}
+                    {active && <X className="size-3.5 opacity-80" />}
+                  </button>
+                );
+              })}
             </div>
           </div>
-        )}
+        </div>
         {loading ? (
           <SkeletonMobileCards />
         ) : listMode === "suggested" ? (
