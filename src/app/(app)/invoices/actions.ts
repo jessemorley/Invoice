@@ -1,5 +1,6 @@
 "use server";
 
+import { todayInSydney } from "@/lib/format";
 import { updateTag, refresh } from "next/cache";
 import { createClient } from "@/lib/supabase-server";
 import { createTokenClient } from "@/lib/supabase";
@@ -786,7 +787,7 @@ export async function deleteLineItem(id: string) {
 // date transitions; anything more deliberate goes through the invoice sheet.
 export async function updateInvoiceStatus(id: string, status: InvoiceStatus): Promise<void> {
   const [supabase, userId] = await Promise.all([createClient(), getAuthUserId()]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInSydney();
   // Stamp issue/due dates only when not already set — don't clobber dates
   // stamped by the email-schedule flow or set manually in the sheet.
   if (status === "issued") {

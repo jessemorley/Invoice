@@ -17,6 +17,9 @@ export const INVOICE_STATUS_LABEL: Record<DisplayStatus, string> = {
   paid: "Paid",
 };
 
+// Only the three stored values are selectable — "overdue" is derived, not set by hand.
+export const SETTABLE_STATUSES: InvoiceStatus[] = ["draft", "issued", "paid"];
+
 // "overdue" is derived at render time, never stored — an issued invoice becomes
 // overdue the moment its due date passes, with no job to flip the row.
 export type DisplayStatus = InvoiceStatus | "overdue";

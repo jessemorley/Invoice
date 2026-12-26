@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ClientChip } from "@/components/client-chip";
 import { ClientSquircle } from "@/components/client-squircle";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Client } from "@/lib/types";
@@ -61,7 +62,7 @@ function ClientCard({ client, onClick }: { client: Client; onClick: () => void }
       className="flex items-center gap-3 px-4 py-3 hover:bg-accent/50 transition-colors cursor-pointer"
       onClick={onClick}
     >
-      <ClientSquircle name={client.name} color={client.color ?? CLIENT_COLOR_FALLBACK} />
+      <ClientSquircle name={client.name} color={client.color ?? CLIENT_COLOR_FALLBACK} className="rounded-full" />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate">{client.name}</p>
         <p className="text-xs text-muted-foreground">{client.email || client.contact_name || BILLING_LABEL[client.billing_type]}</p>
@@ -102,10 +103,7 @@ function ClientsSkeleton() {
                 {[...Array(6)].map((_, i) => (
                   <TableRow key={i}>
                     <TableCell className="py-3 px-6">
-                      <div className="flex items-center gap-3">
-                        <Skeleton className="size-7 shrink-0" style={{ borderRadius: "30%" }} />
-                        <Skeleton className="h-3 w-28" />
-                      </div>
+                      <Skeleton className="h-[30px] w-32 rounded-full" />
                     </TableCell>
                     <TableCell className="py-3 px-6"><Skeleton className="h-3 w-36" /></TableCell>
                     <TableCell className="py-3 px-6"><Skeleton className="h-5 w-16 rounded-full" /></TableCell>
@@ -135,7 +133,7 @@ function ClientsSkeleton() {
             <Card key={i} className="py-0">
               <CardContent className="p-0">
                 <div className="flex items-center gap-3 px-4 py-3">
-                  <Skeleton className="size-7 shrink-0" style={{ borderRadius: "30%" }} />
+                  <Skeleton className="size-7 shrink-0 rounded-full" />
                   <div className="flex-1 min-w-0 flex flex-col gap-1.5">
                     <Skeleton className="h-3 w-28" />
                     <Skeleton className="h-3 w-20" />
@@ -282,9 +280,8 @@ if (statusFilter === "active" && !c.is_active) return false;
                   clients.map((client) => (
                     <TableRow key={client.id} className="cursor-pointer" onClick={() => openClient(client)}>
                       <TableCell className="py-3 px-6">
-                        <div className="flex items-center gap-3">
-                          <ClientSquircle name={client.name} color={client.color ?? CLIENT_COLOR_FALLBACK} />
-                          <span className="text-sm font-medium">{client.name}</span>
+                        <div className="flex">
+                          <ClientChip name={client.name} color={client.color ?? CLIENT_COLOR_FALLBACK} />
                         </div>
                       </TableCell>
                       <TableCell className="py-3 px-6 text-sm text-muted-foreground truncate max-w-0">

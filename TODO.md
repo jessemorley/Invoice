@@ -40,6 +40,7 @@
 - [ ] Search bars and header items should not be skeletons, they should load as full assets immediately, while table elements show skeletons that then load in
 - [ ] Invoices skeleton needs to have enough entries to extend beyond the bottom of the viewport
 - [ ] Settings view skeleton has big shift once content loads
+- [ ] Further desktop to mobile alignment and consistency tweaks
 
 ## Bugs
 

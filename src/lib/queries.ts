@@ -271,13 +271,14 @@ export type ScheduledEmail = {
   sent_at: string | null;
   sent_pdf_path: string | null;
   error: string | null;
+  as_quote: boolean;
 };
 
 export async function fetchScheduledEmailForInvoice(invoiceId: string, userId: string, token: string): Promise<ScheduledEmail | null> {
   const supabase = createTokenClient(token);
   const { data, error } = await supabase
     .from("scheduled_emails")
-    .select("id, status, to_address, cc_address, bcc_address, subject, body_text, filename, scheduled_for, sent_at, sent_pdf_path, error")
+    .select("id, status, to_address, cc_address, bcc_address, subject, body_text, filename, scheduled_for, sent_at, sent_pdf_path, error, as_quote")
     .eq("invoice_id", invoiceId)
     .eq("user_id", userId)
     .neq("status", "cancelled")
@@ -300,5 +301,6 @@ export async function fetchScheduledEmailForInvoice(invoiceId: string, userId: s
     sent_at: data.sent_at ?? null,
     sent_pdf_path: data.sent_pdf_path ?? null,
     error: data.error ?? null,
+    as_quote: data.as_quote,
   };
 }

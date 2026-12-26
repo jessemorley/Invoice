@@ -670,7 +670,7 @@ export function InvoiceSheet({
 
           {(scheduledEmail?.status === "failed" || scheduledEmail?.status === "bounced") && (
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium">Email</label>
+              <label className="text-sm font-medium">{scheduledEmail.as_quote ? "Quote email" : "Email"}</label>
               <div className="flex items-center justify-between h-9 px-3 rounded-lg border border-destructive/40 text-sm">
                 <span className="text-muted-foreground truncate min-w-0">{scheduledEmail.to_address}</span>
                 <div className="flex items-center gap-2 shrink-0 ml-2">
@@ -716,7 +716,7 @@ export function InvoiceSheet({
 
           {(scheduledEmail?.status === "pending" || scheduledEmail?.status === "sent") && (
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium">Email</label>
+              <label className="text-sm font-medium">{scheduledEmail.as_quote ? "Quote email" : "Email"}</label>
                 {scheduledEmail.status === "pending" ? (
                   <div className="flex items-center justify-between h-9 px-3 rounded-lg border border-border text-sm">
                     <span className="text-muted-foreground truncate min-w-0">{scheduledEmail.to_address}</span>
