@@ -187,6 +187,38 @@ describe("last-seen data on the device", () => {
   });
 });
 
+// --- splash ------------------------------------------------------------------
+
+describe("splash", () => {
+  function onReady() {
+    const seen: unknown[] = [];
+    const handler = () => seen.push(propsOf("entries").loading);
+    window.addEventListener("app:ready", handler);
+    return { seen, stop: () => window.removeEventListener("app:ready", handler) };
+  }
+
+  it("is released only once saved data has rendered, so the skeleton never flashes", async () => {
+    const read = deferred<Record<string, unknown>>();
+    cache.readCache.mockReturnValue(read.promise);
+    const { seen, stop } = onReady();
+    renderSwitch();
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(seen).toEqual([]);
+    await act(async () => read.resolve({ entries: entriesData("saved") }));
+    await vi.waitFor(() => expect(seen).toEqual([false]));
+    stop();
+  });
+
+  it("is released anyway if the storage read gets stuck", async () => {
+    cache.readCache.mockReturnValue(new Promise(() => {}));
+    const { seen, stop } = onReady();
+    renderSwitch();
+    await act(async () => { await new Promise((r) => setTimeout(r, 1100)); });
+    await vi.waitFor(() => expect(seen).toEqual([true]));
+    stop();
+  });
+});
+
 // --- refresh triggers ------------------------------------------------------
 
 describe("refreshing", () => {

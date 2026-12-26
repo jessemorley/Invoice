@@ -72,6 +72,8 @@ const TAG_TO_VIEWS: Record<InvalidationTag, ViewId[]> = {
 
 const CACHED_VIEWS = ["dashboard", "entries", "invoices", "clients", "expenses", "settings", "tax", "emails"] as const satisfies readonly ViewId[];
 
+const SPLASH_MAX_MS = 1000;
+
 export function ViewSwitch() {
   const user = useCurrentUser();
   const userId = user?.id;
@@ -87,6 +89,10 @@ export function ViewSwitch() {
   const [settingsData, setSettingsData] = useState<SettingsState>(null);
   const [taxData, setTaxData] = useState<TaxState>(null);
   const [emailsData, setEmailsData] = useState<EmailsState>(null);
+
+  // The splash stays up until the saved data is in place, so a cached launch
+  // goes straight to content without flashing the skeleton.
+  const [ready, setReady] = useState(false);
 
   const revealed = useRef<Set<ViewId>>(new Set());
 
@@ -114,6 +120,7 @@ export function ViewSwitch() {
       fill(setSettingsData, "settings");
       fill(setTaxData, "tax");
       fill(setEmailsData, "emails");
+      setReady(true);
     });
   }, [userId]);
 
@@ -145,15 +152,21 @@ export function ViewSwitch() {
     });
   }, []);
 
-  // Signal to the splash that the app shell has hydrated. Deferred via
-  // rAF so the splash's listener (attached by a parent effect that runs
-  // after this child effect) is in place before the event fires.
+  // Don't hold the splash for a stuck storage read, or when there is no user
+  // to read for (a signed-out user is normally on /login before this fires).
   useEffect(() => {
+    const id = setTimeout(() => setReady(true), SPLASH_MAX_MS);
+    return () => clearTimeout(id);
+  }, []);
+
+  // Tell the splash to fade, a frame after the saved data has rendered.
+  useEffect(() => {
+    if (!ready) return;
     const id = requestAnimationFrame(() => {
       window.dispatchEvent(new Event("app:ready"));
     });
     return () => cancelAnimationFrame(id);
-  }, []);
+  }, [ready]);
 
   // Fetch on first reveal of each view
   useEffect(() => {
