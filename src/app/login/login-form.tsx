@@ -18,18 +18,19 @@ export function LoginForm() {
   }, []);
 
   return (
-    <form action={action} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
+    <form action={action} className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
         <Label htmlFor="email">Email</Label>
         <Input
           id="email"
           name="email"
           type="email"
           autoComplete="email"
+          placeholder="you@example.com"
           required
         />
       </div>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-3">
         <Label htmlFor="password">Password</Label>
         <Input
           id="password"
@@ -40,10 +41,10 @@ export function LoginForm() {
         />
       </div>
       {state?.error && (
-        <p className="text-sm text-destructive">{state.error}</p>
+        <p role="alert" className="text-center text-sm text-destructive">{state.error}</p>
       )}
       <Button type="submit" disabled={pending} className="w-full">
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? "Logging in…" : "Login"}
       </Button>
     </form>
   );
