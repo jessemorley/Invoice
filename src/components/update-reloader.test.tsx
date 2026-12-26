@@ -125,6 +125,19 @@ describe("UpdateReloader", () => {
     replaceState.mockRestore();
   });
 
+  it("after a reload that got the old build, a later reconnect reloads again", async () => {
+    setUrl("/?fresh=1");
+    deployed = "def";
+    const replaceState = vi.spyOn(window.history, "replaceState").mockImplementation(() => {});
+    render(<UpdateReloader />);
+    await flush();
+    expect(replace).not.toHaveBeenCalled();
+    act(() => { window.dispatchEvent(new Event("online")); });
+    await flush();
+    expect(replace).toHaveBeenCalledTimes(1);
+    replaceState.mockRestore();
+  });
+
   it("strips the fresh flag from the address after the reload", async () => {
     setUrl("/?view=tax&fresh=1");
     const replaceState = vi.spyOn(window.history, "replaceState").mockImplementation(() => {});
