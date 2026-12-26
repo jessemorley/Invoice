@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import {
   INVOICE_STATUS_COLOR,
@@ -26,18 +26,22 @@ export function InvoiceStatusMenu({ invoice, onStatusChange, showLabel = false, 
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const status = displayStatus(invoice.status, invoice.due_date);
   const color = INVOICE_STATUS_COLOR[status];
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        {/* Radix opens on pointerdown, so starting a scroll here would pop the menu. Open on click instead.
+        {/* Radix opens on pointerdown, so starting a scroll here would pop the menu. Toggle on click instead.
+            The open menu turns off pointer events on the page; the button keeps its own, so a second tap closes it.
             Clicks stop here: the desktop row opens the invoice. */}
         <button
+          ref={triggerRef}
           type="button"
+          style={{ pointerEvents: open ? "auto" : undefined }}
           aria-label={`Change status of ${invoice.number}${showLabel ? `, ${INVOICE_STATUS_LABEL[status]}` : ""}`}
           onPointerDown={(e) => e.preventDefault()}
-          onClick={(e) => { e.stopPropagation(); setOpen(true); }}
+          onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}
           className={cn("flex shrink-0 cursor-pointer items-center", className)}
         >
           <span
@@ -55,7 +59,12 @@ export function InvoiceStatusMenu({ invoice, onStatusChange, showLabel = false, 
           </span>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+      <DropdownMenuContent
+        align="end"
+        onClick={(e) => e.stopPropagation()}
+        // Leave taps on the button to its onClick: closing here too would make that click reopen the menu.
+        onPointerDownOutside={(e) => { if (triggerRef.current?.contains(e.target as Node)) e.preventDefault(); }}
+      >
         {SETTABLE_STATUSES.map((s) => (
           <DropdownMenuItem
             key={s}

@@ -77,6 +77,18 @@ it("changes the status from the row menu", async () => {
   expect(updateInvoiceStatus).toHaveBeenCalledExactlyOnceWith("O1", "paid");
 });
 
+it("closes the row menu when its button is tapped again", async () => {
+  const user = userEvent.setup();
+  render(<InvoicesClient invoices={INVOICES} />);
+  const button = screen.getByRole("button", { name: "Change status of O1" });
+  await user.click(button);
+  expect(screen.queryByRole("menu")).not.toBeNull();
+  await user.click(button);
+  expect(screen.queryByRole("menu")).toBeNull();
+  await user.click(button);
+  expect(screen.queryByRole("menu")).not.toBeNull();
+});
+
 it("changes the status from the desktop table without opening the invoice", async () => {
   const user = userEvent.setup();
   render(<InvoicesClient invoices={INVOICES} />);
