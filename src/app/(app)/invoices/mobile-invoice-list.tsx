@@ -190,27 +190,27 @@ export function MobileSuggestedList({ groups, onOpen }: {
 }
 
 // Heading chip (26px), client chip and status pill (30px) drive the real heights.
-export function MobileInvoiceListSkeleton() {
+// One section only: the real section lengths aren't known yet, and guessing them
+// makes the list jump when it arrives.
+export function MobileInvoiceListSkeleton({ count = 10 }: { count?: number }) {
   return (
     <div className={LIST}>
-      {[2, 1, 5].map((rows, s) => (
-        <div key={s}>
-          <div className="flex items-center justify-between py-2.5 pr-4">
-            <Skeleton className="h-[26px] w-16 rounded-full" />
-            <Skeleton className="h-3 w-3" />
-          </div>
-          <div className={CARD}>
-            {Array.from({ length: rows }).map((_, i) => (
-              <div key={i} className="flex items-center gap-2 bg-card p-3">
-                <Skeleton className="h-3 w-[3.25rem]" />
-                <Skeleton className="h-[30px] w-28 rounded-full" />
-                <Skeleton className="ml-auto h-3 w-16" />
-                <Skeleton className="h-[30px] w-[42px] rounded-full" />
-              </div>
-            ))}
-          </div>
+      <div>
+        <div className="flex items-center justify-between py-2.5 pr-4">
+          <Skeleton className="h-[26px] w-[68px] rounded-full" />
+          <Skeleton className="h-3 w-2" />
         </div>
-      ))}
+        <div className={CARD}>
+          {Array.from({ length: count }).map((_, i) => (
+            <div key={i} className="flex items-center gap-2 bg-card p-3">
+              <Skeleton className="h-3 w-[3.25rem]" />
+              <Skeleton className="h-[30px] w-28 rounded-full" />
+              <Skeleton className="ml-auto mr-0.5 h-3 w-16" />
+              <Skeleton className="h-[30px] w-[42px] rounded-full" />
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
