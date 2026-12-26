@@ -2,8 +2,11 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
-const { updateInvoiceStatus } = vi.hoisted(() => ({ updateInvoiceStatus: vi.fn() }));
-vi.mock("./actions", () => ({ updateInvoiceStatus }));
+const { updateInvoiceStatus, loadScheduledEmail } = vi.hoisted(() => ({
+  updateInvoiceStatus: vi.fn(),
+  loadScheduledEmail: vi.fn(() => new Promise(() => {})),
+}));
+vi.mock("./actions", () => ({ updateInvoiceStatus, loadScheduledEmail }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => true }));
 vi.mock("@/components/view-header", () => ({ ViewHeader: () => null }));
 vi.mock("@/components/invoice-sheet", () => ({ InvoiceSheet: () => null }));
@@ -30,10 +33,11 @@ const INVOICES = [
 ];
 
 const rows = () =>
-  screen.queryAllByRole("button", { name: /^Change status of/ }).map((b) => b.getAttribute("aria-label")!.split(" ").pop());
+  // jsdom has no CSS, so the desktop table is in the tree too; its labels end ", <status>".
+  screen.queryAllByRole("button", { name: /^Change status of \w+$/ }).map((b) => b.getAttribute("aria-label")!.split(" ").pop());
 const filter = (name: string) => screen.getByRole("button", { name, pressed: false });
 
-beforeEach(() => updateInvoiceStatus.mockReset());
+beforeEach(() => vi.clearAllMocks());
 
 it("shows the tabs and status chips while loading, so the list doesn't jump when it arrives", () => {
   render(<InvoicesClient loading />);
@@ -71,4 +75,13 @@ it("changes the status from the row menu", async () => {
   expect(screen.getByRole("menuitem", { name: "Issued" }).getAttribute("aria-current")).toBe("true");
   await user.click(screen.getByRole("menuitem", { name: "Paid" }));
   expect(updateInvoiceStatus).toHaveBeenCalledExactlyOnceWith("O1", "paid");
+});
+
+it("changes the status from the desktop table without opening the invoice", async () => {
+  const user = userEvent.setup();
+  render(<InvoicesClient invoices={INVOICES} />);
+  await user.click(screen.getByRole("button", { name: "Change status of O1, Overdue" }));
+  await user.click(screen.getByRole("menuitem", { name: "Paid" }));
+  expect(updateInvoiceStatus).toHaveBeenCalledExactlyOnceWith("O1", "paid");
+  expect(loadScheduledEmail).not.toHaveBeenCalled();
 });

@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
-import { ClientSquircle } from "@/components/client-squircle";
-import { InvoiceStatusBadge, INVOICE_STATUS_LABEL, SETTABLE_STATUSES, displayStatus, type DisplayStatus } from "@/components/invoice-status-badge";
+import { ClientChip } from "@/components/client-chip";
+import { displayStatus } from "@/components/invoice-status-badge";
 import { revalidateInvoices, loadEntrySheetData, updateInvoiceStatus } from "./actions";
 import { invalidate } from "@/lib/invalidate";
 import { useInvoiceWorkflow } from "@/hooks/use-invoice-workflow";
@@ -40,24 +40,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { HeaderUserAvatar } from "@/components/header-user-avatar";
 import { LargeTitle, TAB_TRIGGER, useCollapsingTitle } from "@/components/large-title";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SortableTableHead, tableHeadCellBase } from "@/components/sortable-table-head";
 import { cn } from "@/lib/utils";
 import { ViewHeader } from "@/components/view-header";
+import { InvoiceStatusMenu } from "./invoice-status-menu";
 import { MobileInvoiceList, MobileInvoiceListSkeleton, MobileSuggestedList } from "./mobile-invoice-list";
 import { InvoiceSheet } from "@/components/invoice-sheet";
 import { GenerateSheet } from "@/components/generate-sheet";
 import { SuggestedInvoiceSheet } from "@/components/suggested-invoice-sheet";
 import { EntrySheet } from "@/components/entry-sheet";
-import { ChevronDown, Clock, FileText, MailWarning, Plus, RefreshCw, Search, SearchX, Send, X } from "lucide-react";
+import { Clock, FileText, MailWarning, Plus, RefreshCw, Search, SearchX, Send, X } from "lucide-react";
 
 type SortKey = NonNullable<InvoiceFilters["sortKey"]>;
 
@@ -107,44 +102,6 @@ const STATUS_TABS = [
   { value: "paid", label: "Paid" },
 ] as const;
 
-const STATUS_VARIANT: Record<DisplayStatus, "outline" | "secondary" | "default" | "destructive"> = {
-  draft:   "outline",
-  issued:  "secondary",
-  overdue: "destructive",
-  paid:    "default",
-};
-
-function StatusBadge({
-  status,
-  onStatusChange,
-}: {
-  status: DisplayStatus;
-  onStatusChange: (s: InvoiceStatus) => void;
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button className="focus:outline-none" onClick={(e) => e.stopPropagation()}>
-          <Badge
-            variant={STATUS_VARIANT[status]}
-            className="cursor-pointer gap-0.5 pr-1"
-          >
-            {INVOICE_STATUS_LABEL[status]}
-            <ChevronDown className="size-3 opacity-60" />
-          </Badge>
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-        {SETTABLE_STATUSES.map((s) => (
-          <DropdownMenuItem key={s} onSelect={() => onStatusChange(s)}>
-            {INVOICE_STATUS_LABEL[s]}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 const EMAIL_VARIANT: Record<InvoiceEmail["status"], "default" | "secondary" | "destructive"> = {
   pending: "secondary",
   sent:    "secondary",
@@ -174,17 +131,14 @@ function SkeletonTableRows({ count = 8 }: { count?: number }) {
     <>
       {Array.from({ length: count }).map((_, i) => (
         <TableRow key={i}>
-          <TableCell className="py-3 px-6"><Skeleton className="h-5 w-24 rounded-full" /></TableCell>
+          <TableCell className="py-3 px-6"><Skeleton className="h-4 w-14" /></TableCell>
           <TableCell className="py-3 px-6"><Skeleton className="h-4 w-16" /></TableCell>
           <TableCell className="py-3 px-6">
-            <div className="flex items-center gap-3">
-              <Skeleton className="size-7 shrink-0" style={{ borderRadius: "30%" }} />
-              <Skeleton className="h-4 w-28" />
-            </div>
+            <Skeleton className="h-[30px] w-32 rounded-full" />
           </TableCell>
           <TableCell className="py-3 px-6"><Skeleton className="h-5 w-12 rounded-full" /></TableCell>
           <TableCell className="py-3 px-6 text-right"><Skeleton className="h-4 w-16 ml-auto" /></TableCell>
-          <TableCell className="py-3 px-6 text-right"><Skeleton className="h-5 w-14 ml-auto rounded-full" /></TableCell>
+          <TableCell className="py-3 px-6 text-right"><Skeleton className="h-[30px] w-20 ml-auto rounded-full" /></TableCell>
         </TableRow>
       ))}
     </>
@@ -499,7 +453,7 @@ export function InvoicesClient({ invoices: initialInvoices = EMPTY_INVOICES, uni
                 <SortableTableHead className={cn(tableHeadCellBase)} {...sh("client")}>Client</SortableTableHead>
                 <TableHead className={cn(tableHeadCellBase, "w-36")}>Email</TableHead>
                 <SortableTableHead className={cn(tableHeadCellBase, "w-28")} align="right" {...sh("total")}>Total</SortableTableHead>
-                <SortableTableHead className={cn(tableHeadCellBase, "w-24")} align="right" {...sh("status")}>Status</SortableTableHead>
+                <SortableTableHead className={cn(tableHeadCellBase, "w-40")} align="right" {...sh("status")}>Status</SortableTableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -516,16 +470,15 @@ export function InvoicesClient({ invoices: initialInvoices = EMPTY_INVOICES, uni
               ) : (
                 visibleInvoices.map((inv) => (
                   <TableRow key={inv.id} className="cursor-pointer" onClick={() => openInvoice(inv)}>
-                    <TableCell className="py-3 px-6">
-                      <InvoiceStatusBadge number={inv.number} status={displayStatus(inv.status, inv.due_date)} />
+                    <TableCell className="text-[13px] font-medium tabular-nums py-3 px-6">
+                      {inv.number}
                     </TableCell>
                     <TableCell className="text-[13px] text-muted-foreground py-3 px-6">
                       {inv.issued_date ? formatDateShort(inv.issued_date) : "—"}
                     </TableCell>
                     <TableCell className="py-3 px-6">
-                      <div className="flex items-center gap-3">
-                        <ClientSquircle name={inv.client.name} color={inv.client.color} />
-                        <span className="text-sm">{inv.client.name}</span>
+                      <div className="flex">
+                        <ClientChip name={inv.client.name} color={inv.client.color} />
                       </div>
                     </TableCell>
                     <TableCell className="py-3 px-6">
@@ -535,8 +488,10 @@ export function InvoicesClient({ invoices: initialInvoices = EMPTY_INVOICES, uni
                       {formatAUD(inv.subtotal)}
                     </TableCell>
                     <TableCell className="py-3 px-6 text-right">
-                      <StatusBadge
-                        status={displayStatus(inv.status, inv.due_date)}
+                      <InvoiceStatusMenu
+                        invoice={inv}
+                        showLabel
+                        className="ml-auto"
                         onStatusChange={(s) => handleStatusChange(inv.id, s)}
                       />
                     </TableCell>

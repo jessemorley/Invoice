@@ -1,25 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown, MailWarning } from "lucide-react";
+import { MailWarning } from "lucide-react";
 import { ClientChip } from "@/components/client-chip";
-import {
-  INVOICE_STATUS_COLOR,
-  INVOICE_STATUS_LABEL,
-  SETTABLE_STATUSES,
-  displayStatus,
-} from "@/components/invoice-status-badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { INVOICE_STATUS_COLOR, INVOICE_STATUS_LABEL, displayStatus } from "@/components/invoice-status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatAUD } from "@/lib/format";
 import type { SuggestedInvoice } from "@/lib/queries";
 import type { Invoice, InvoiceStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { InvoiceStatusMenu } from "./invoice-status-menu";
 
 const SECTION_ORDER: InvoiceStatus[] = ["issued", "draft", "paid"];
 const LIST = "flex flex-col gap-4 px-4 pt-2 pb-28";
@@ -70,51 +59,6 @@ function SectionHeading({ label, color, count, overdueCount = 0 }: {
   );
 }
 
-function StatusMenu({ invoice, onStatusChange }: { invoice: Invoice; onStatusChange: (s: InvoiceStatus) => void }) {
-  const [open, setOpen] = useState(false);
-  const color = INVOICE_STATUS_COLOR[displayStatus(invoice.status, invoice.due_date)];
-  return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger asChild>
-        {/* Radix opens on pointerdown, so starting a scroll here would pop the menu. Open on click instead. */}
-        <button
-          type="button"
-          aria-label={`Change status of ${invoice.number}`}
-          onPointerDown={(e) => e.preventDefault()}
-          onClick={() => setOpen(true)}
-          className="flex shrink-0 items-center self-stretch pr-3 pl-2.5"
-        >
-          <span
-            className="flex h-[30px] items-center gap-0.5 rounded-full pr-1.5 pl-2.5"
-            // The tint is translucent: put the page background behind it, not the card's, so it matches the heading chip.
-            style={{
-              color,
-              backgroundColor: "var(--background)",
-              backgroundImage: `linear-gradient(${color}1f, ${color}1f)`,
-            }}
-          >
-            <span className="size-2 rounded-full bg-current" />
-            <ChevronDown className="size-4" />
-          </span>
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {SETTABLE_STATUSES.map((s) => (
-          <DropdownMenuItem
-            key={s}
-            aria-current={s === invoice.status || undefined}
-            onSelect={() => { if (s !== invoice.status) onStatusChange(s); }}
-            className={cn("py-2.5 pr-4", s !== invoice.status && "text-muted-foreground")}
-          >
-            <span className="size-2 rounded-full" style={{ backgroundColor: INVOICE_STATUS_COLOR[s] }} />
-            {INVOICE_STATUS_LABEL[s]}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 const ROW = "flex items-center bg-card transition-colors hover:bg-accent/50";
 const ROW_BUTTON = "flex min-w-0 flex-1 items-center py-3 pl-3 text-left text-[13px]";
 
@@ -148,7 +92,11 @@ export function MobileInvoiceList({ invoices, limit, onOpen, onStatusChange }: {
                     {formatAUD(inv.subtotal)}
                   </span>
                 </button>
-                <StatusMenu invoice={inv} onStatusChange={(s) => onStatusChange(inv.id, s)} />
+                <InvoiceStatusMenu
+                  invoice={inv}
+                  onStatusChange={(s) => onStatusChange(inv.id, s)}
+                  className="self-stretch pr-3 pl-2.5"
+                />
               </div>
             ))}
           </div>
