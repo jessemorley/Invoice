@@ -194,11 +194,12 @@ export function ClientChip({ name, color }: { name: string; color: string }) {
   );
 }
 
-// Coloured dot + label on a tint of the same colour.
+// Coloured dot + label on a tint of the same colour. The invisible border makes
+// it as tall as the email chip, so cards with and without one are the same height.
 function StatusChip({ color, label }: { color: string; label: string }) {
   return (
     <span
-      className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium shrink-0"
+      className="flex items-center gap-1.5 rounded-full border border-transparent px-2.5 py-1 text-[13px] font-medium shrink-0"
       style={{ color, backgroundColor: `${color}1f` }}
     >
       <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
@@ -293,7 +294,7 @@ function SkeletonMobileCards({ count = 6 }: { count?: number }) {
     <div className="px-4 py-4 flex flex-col gap-3">
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="rounded-xl border dark:border-white/15 overflow-hidden">
-          {/* Client chip (30px) and email chip (29.5px) drive InvoiceCard's height */}
+          {/* Client chip (30px) and status chip (29.5px) drive InvoiceCard's height */}
           <div className="flex items-center gap-3 bg-card px-3 py-3">
             <Skeleton className="h-3 w-12" />
             <Skeleton className="h-[30px] w-28 rounded-full" />
@@ -302,7 +303,7 @@ function SkeletonMobileCards({ count = 6 }: { count?: number }) {
           <div className="flex items-center gap-3 border-t dark:border-white/15 bg-muted dark:bg-black px-3 py-1.5">
             <Skeleton className="h-3 w-12" />
             <Skeleton className="h-[29.5px] w-24 rounded-full" />
-            <Skeleton className="ml-auto h-[27.5px] w-16 rounded-full" />
+            <Skeleton className="ml-auto h-[29.5px] w-16 rounded-full" />
           </div>
         </div>
       ))}
