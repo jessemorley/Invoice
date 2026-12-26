@@ -165,14 +165,15 @@ function groupByWeek(entries: Entry[]): WeekGroup[] {
 function SkeletonRow() {
   return (
     <>
-      {/* Mobile */}
+      {/* Mobile — 43px is DateTile's height, which drives the real row */}
       <div className="md:hidden flex items-center gap-3 px-3 py-2">
-        <Skeleton className="w-9 h-8 rounded-lg shrink-0" />
-        <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+        <Skeleton className="w-9 h-[43px] rounded-lg shrink-0" />
+        <div className="flex-1 min-w-0 flex flex-col gap-2">
           <Skeleton className="h-3 w-32" />
           <Skeleton className="h-3 w-20" />
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <Skeleton className="size-2 rounded-full" />
           <Skeleton className="h-3 w-16" />
         </div>
       </div>
@@ -194,7 +195,7 @@ function SkeletonRow() {
 
 function SkeletonGroupHeader() {
   return (
-    <div className="flex items-center gap-3 px-4 py-2.5 min-h-[40px]">
+    <div className="flex items-center gap-3 px-4 py-2.5 min-h-9">
       <Skeleton className="h-3 w-28" />
       <div className="flex-1" />
       <Skeleton className="h-3 w-20" />
@@ -649,29 +650,28 @@ export function EntriesView({
           />
         </div>
         <LargeTitle>Entries</LargeTitle>
-        {/* Grouping moves from the header's filter popover to tabs, like invoices. */}
-        {!loading && (
-          <div className="md:hidden overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <Tabs
-              value={viewMode}
-              onValueChange={(v) => setViewMode(v as ViewMode)}
-              className="w-max gap-0 px-4 pt-3"
-            >
-              <TabsList className="bg-transparent p-0 gap-2 h-auto">
-                {VIEW_MODE_TABS.map((tab) => (
-                  <TabsTrigger
-                    key={tab.value}
-                    value={tab.value}
-                    disabled={isSearching}
-                    className={TAB_TRIGGER}
-                  >
-                    {tab.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-          </div>
-        )}
+        {/* Grouping moves from the header's filter popover to tabs, like invoices.
+            Shown while loading too, so the list doesn't jump down when it arrives. */}
+        <div className="md:hidden overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <Tabs
+            value={viewMode}
+            onValueChange={(v) => setViewMode(v as ViewMode)}
+            className="w-max gap-0 px-4 pt-3"
+          >
+            <TabsList className="bg-transparent p-0 gap-2 h-auto">
+              {VIEW_MODE_TABS.map((tab) => (
+                <TabsTrigger
+                  key={tab.value}
+                  value={tab.value}
+                  disabled={isSearching}
+                  className={TAB_TRIGGER}
+                >
+                  {tab.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </div>
         <div className="px-4 md:px-6 pt-3 pb-6 md:py-6 mx-auto w-full max-w-6xl flex flex-col gap-4 flex-1">
           {/* Desktop filter row */}
           <div className="hidden md:flex items-center gap-3">

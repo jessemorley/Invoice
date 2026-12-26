@@ -71,8 +71,9 @@ export async function writeCache(view: string, data: unknown, store: Store = idb
   }
 }
 
-// The service worker's cached HTML for "/" (public/sw.js) carries the user's
-// identity, so it goes when the user does. Scripts are kept.
+// The page is static, but builds before that change cached HTML for "/" with
+// the user's identity in it (public/sw.js), so it goes when the user does.
+// Scripts are kept.
 export async function clearCachedPages(): Promise<void> {
   try {
     const keys = await caches.keys();

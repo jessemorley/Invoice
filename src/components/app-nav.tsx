@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useActiveView, VIEWS, type ViewId } from "@/components/active-view-context";
+import { useCurrentUser } from "@/components/current-user-context";
 import { signOut } from "@/app/login/actions";
 import {
   Settings,
@@ -114,7 +115,8 @@ function NavUser({ name, email }: { name: string; email: string }) {
   );
 }
 
-export function AppSidebar({ user }: { user: { name: string; email: string } }) {
+export function AppSidebar() {
+  const user = useCurrentUser();
   const { view: activeView, setView } = useActiveView();
 
   const handleNavigate = (v: ViewId) => {
@@ -145,7 +147,7 @@ export function AppSidebar({ user }: { user: { name: string; email: string } }) 
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <NavUser name={user.name} email={user.email} />
+        <NavUser name={user?.name ?? ""} email={user?.email ?? ""} />
       </SidebarFooter>
     </Sidebar>
   );

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { readCache, writeCache } from "@/lib/view-cache";
 import type { InvalidationTag } from "@/lib/invalidate";
+import { useCurrentUser } from "@/components/current-user-context";
 import { useActiveView, type ViewId } from "@/components/active-view-context";
 import type { DashboardData, DashboardEmail, Entry, Expense, Client, WorkflowRate, Invoice } from "@/lib/types";
 import type { BusinessDetails, InvoiceSequence, UserPreferences, TaxFyTotals, SuggestedInvoice } from "@/lib/queries";
@@ -71,15 +72,13 @@ const TAG_TO_VIEWS: Record<InvalidationTag, ViewId[]> = {
 
 const CACHED_VIEWS = ["dashboard", "entries", "invoices", "clients", "expenses", "settings", "tax", "emails"] as const satisfies readonly ViewId[];
 
-export function ViewSwitch({
-  userId,
-  userEmail,
-  userName,
-}: {
-  userId: string;
-  userEmail: string;
-  userName: string;
-}) {
+const SPLASH_MAX_MS = 1000;
+
+export function ViewSwitch() {
+  const user = useCurrentUser();
+  const userId = user?.id;
+  const userEmail = user?.email ?? "";
+  const userName = user?.name ?? "";
   const { view, settingsTab } = useActiveView();
 
   const [dashboardData, setDashboardData] = useState<DashboardState>(null);
@@ -90,6 +89,10 @@ export function ViewSwitch({
   const [settingsData, setSettingsData] = useState<SettingsState>(null);
   const [taxData, setTaxData] = useState<TaxState>(null);
   const [emailsData, setEmailsData] = useState<EmailsState>(null);
+
+  // The splash stays up until the saved data is in place, so a cached launch
+  // goes straight to content without flashing the skeleton.
+  const [ready, setReady] = useState(false);
 
   const revealed = useRef<Set<ViewId>>(new Set());
 
@@ -102,6 +105,8 @@ export function ViewSwitch({
   // fetched: a saved copy never overwrites newer data.
   // Declared before the reveal effect so cacheReady is set before any fetch.
   useEffect(() => {
+    // Not hydrated yet, or signed out (the loaders then go to /login)
+    if (!userId) return;
     cacheReady.current = readCache(userId, CACHED_VIEWS).then((cached) => {
       function fill<T>(set: Dispatch<SetStateAction<T | null>>, v: ViewId) {
         const value = cached[v as (typeof CACHED_VIEWS)[number]];
@@ -115,6 +120,7 @@ export function ViewSwitch({
       fill(setSettingsData, "settings");
       fill(setTaxData, "tax");
       fill(setEmailsData, "emails");
+      setReady(true);
     });
   }, [userId]);
 
@@ -138,22 +144,29 @@ export function ViewSwitch({
       case "tax":       load = loadTaxViewData().then(save).then(setTaxData); break;
       case "emails":    load = loadEmailsViewData().then(save).then(setEmailsData); break;
     }
-    // A cached page can outlive the session; the proxy's redirect never runs.
+    // The page is static and carries no session check, so this is what sends a
+    // signed-out user to /login.
     load.catch((e) => {
       if (e instanceof SignedOutError) window.location.replace("/login");
       else throw e;
     });
   }, []);
 
-  // Signal to the splash that the app shell has hydrated. Deferred via
-  // rAF so the splash's listener (attached by a parent effect that runs
-  // after this child effect) is in place before the event fires.
+  // Don't hold the splash for a stuck storage read, or when there is no user
+  // to read for (a signed-out user is normally on /login before this fires).
   useEffect(() => {
+    const id = setTimeout(() => setReady(true), SPLASH_MAX_MS);
+    return () => clearTimeout(id);
+  }, []);
+
+  // Tell the splash to fade, a frame after the saved data has rendered.
+  useEffect(() => {
+    if (!ready) return;
     const id = requestAnimationFrame(() => {
       window.dispatchEvent(new Event("app:ready"));
     });
     return () => cancelAnimationFrame(id);
-  }, []);
+  }, [ready]);
 
   // Fetch on first reveal of each view
   useEffect(() => {

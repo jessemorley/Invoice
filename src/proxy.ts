@@ -43,6 +43,9 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|api/inngest|api/webhooks/resend|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // "/" is static and must launch without waiting on auth, so page loads skip
+    // the proxy. Server actions POST to "/" too and still need it.
+    { source: "/", has: [{ type: "header", key: "next-action" }] },
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|api/inngest|api/webhooks/resend|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).+)",
   ],
 };

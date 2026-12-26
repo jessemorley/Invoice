@@ -46,12 +46,12 @@ describe("sw.js fetch handler", () => {
     expect((await sw.request("/?view=tax", { mode: "navigate" }))!.body).toBe("network");
   });
 
-  it("drops cached pages when the background refresh is redirected to /login", async () => {
+  it("keeps the cached page when the background refresh is redirected", async () => {
     const sw = loadSw();
     await sw.request("/", { mode: "navigate" });
     sw.fetch.mockResolvedValueOnce(res("", false, "opaqueredirect"));
     await sw.request("/", { mode: "navigate" });
-    expect(sw.store.has("pages-abc123")).toBe(false);
+    expect(sw.store.get("pages-abc123")!.get(ORIGIN + "/")!.body).toBe("network");
   });
 
   it("never caches a redirect or error response", async () => {

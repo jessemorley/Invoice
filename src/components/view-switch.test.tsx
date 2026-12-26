@@ -45,6 +45,8 @@ const { loaders, cache, SignedOutError } = vi.hoisted(() => {
     cache: { readCache: fn(), writeCache: fn() },
   };
 });
+const signedIn = vi.hoisted(() => ({ user: null as { id: string; email: string; name: string } | null }));
+vi.mock("@/components/current-user-context", () => ({ useCurrentUser: () => signedIn.user }));
 vi.mock("@/lib/view-loaders", () => ({ ...loaders, SignedOutError }));
 vi.mock("@/lib/view-cache", () => cache);
 
@@ -68,7 +70,8 @@ function propsOf(testId: string) {
 const entriesData = (label: string) => ({ entries: [{ id: label }], clients: [], workflowRates: [] });
 
 function renderSwitch(userId = "user-1") {
-  return render(<ViewSwitch userId={userId} userEmail="a@b.c" userName="A" />);
+  signedIn.user = { id: userId, email: "a@b.c", name: "A" };
+  return render(<ViewSwitch />);
 }
 
 beforeEach(() => {
@@ -108,6 +111,17 @@ describe("last-seen data on the device", () => {
     renderSwitch("user-42");
     await flush();
     expect(cache.readCache).toHaveBeenCalledWith("user-42", expect.arrayContaining(["entries", "dashboard", "invoices", "tax"]));
+  });
+
+  it("leaves the cache alone until the user is known, then reads it", async () => {
+    signedIn.user = null; // the prerendered HTML
+    const { rerender } = render(<ViewSwitch />);
+    await flush();
+    expect(cache.readCache).not.toHaveBeenCalled();
+    signedIn.user = { id: "user-42", email: "a@b.c", name: "A" };
+    rerender(<ViewSwitch />);
+    await flush();
+    expect(cache.readCache).toHaveBeenCalledWith("user-42", expect.anything());
   });
 
   it("shows saved data immediately, before the network answers", async () => {
@@ -170,6 +184,38 @@ describe("last-seen data on the device", () => {
     await act(async () => fetch.resolve({ invoices: [], uninvoicedCount: 2, hasUninvoiced: true, clients: [], suggested: [] }));
     expect(counts).toEqual([2]);
     window.removeEventListener("dock:uninvoiced-count", onCount);
+  });
+});
+
+// --- splash ------------------------------------------------------------------
+
+describe("splash", () => {
+  function onReady() {
+    const seen: unknown[] = [];
+    const handler = () => seen.push(propsOf("entries").loading);
+    window.addEventListener("app:ready", handler);
+    return { seen, stop: () => window.removeEventListener("app:ready", handler) };
+  }
+
+  it("is released only once saved data has rendered, so the skeleton never flashes", async () => {
+    const read = deferred<Record<string, unknown>>();
+    cache.readCache.mockReturnValue(read.promise);
+    const { seen, stop } = onReady();
+    renderSwitch();
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(seen).toEqual([]);
+    await act(async () => read.resolve({ entries: entriesData("saved") }));
+    await vi.waitFor(() => expect(seen).toEqual([false]));
+    stop();
+  });
+
+  it("is released anyway if the storage read gets stuck", async () => {
+    cache.readCache.mockReturnValue(new Promise(() => {}));
+    const { seen, stop } = onReady();
+    renderSwitch();
+    await act(async () => { await new Promise((r) => setTimeout(r, 1100)); });
+    await vi.waitFor(() => expect(seen).toEqual([true]));
+    stop();
   });
 });
 

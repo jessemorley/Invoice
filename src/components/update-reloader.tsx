@@ -14,12 +14,18 @@ function formOpen() {
  * reconnect) and reloads into the new build at a safe moment: straight away
  * if nothing is open, otherwise the next time the app goes to the
  * background with nothing open. `fresh=1` makes the worker fetch the page
- * from the network instead of serving the cached old build again.
+ * from the network instead of serving the cached old build again. If that
+ * still yields the old build (the worker gives up on a slow network), the
+ * check right after it doesn't reload, so a slow network can't loop reloads;
+ * the next resume, reconnect or trip to the background tries again.
  */
 export function UpdateReloader() {
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (url.searchParams.has("fresh")) {
+    // Only the first check after a `fresh` reload skips reloading; later
+    // resumes and reconnects may reload again once the network has recovered.
+    let justReloaded = url.searchParams.has("fresh");
+    if (justReloaded) {
       url.searchParams.delete("fresh");
       window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     }
@@ -43,7 +49,8 @@ export function UpdateReloader() {
       } catch {
         return; // offline or logged out: try again on the next trigger
       }
-      reloadIfSafe();
+      if (justReloaded) justReloaded = false;
+      else reloadIfSafe();
     }
 
     function onVisibility() {

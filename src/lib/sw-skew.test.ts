@@ -1,6 +1,6 @@
 // Offline-first launch, phase 4 (version skew), service-worker side.
 // Written ahead of the implementation as its acceptance spec.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { loadSw, res, ORIGIN } from "@/test/sw-harness";
 
 describe("sw.js after a deploy", () => {
@@ -25,6 +25,20 @@ describe("sw.js after a deploy", () => {
     await sw.request("/", { mode: "navigate" });
     sw.fetch.mockRejectedValue(new TypeError("offline"));
     expect((await sw.request("/?fresh=1", { mode: "navigate" }))!.body).toBe("network");
+  });
+
+  it("serves the cached page if a ?fresh=1 navigation is still waiting after 3s, and caches the late response", async () => {
+    vi.useFakeTimers();
+    const sw = loadSw("abc");
+    await sw.request("/", { mode: "navigate" });
+    let respond!: (r: ReturnType<typeof res>) => void;
+    sw.fetch.mockReturnValueOnce(new Promise((r) => (respond = r)));
+    const page = sw.request("/?fresh=1", { mode: "navigate" });
+    await vi.advanceTimersByTimeAsync(3000);
+    respond(res("new build"));
+    expect((await page)!.body).toBe("network");
+    expect(sw.store.get("pages-abc")!.get(ORIGIN + "/")!.body).toBe("new build");
+    vi.useRealTimers();
   });
 
   it("keeps the previous build's caches on activate, so the first launch after an update works offline", async () => {
@@ -62,14 +76,6 @@ describe("sw.js after a deploy", () => {
     sw.store.set("pages-new", new Map([[ORIGIN + "/", res("new page")]]));
     sw.fetch.mockRejectedValue(new TypeError("offline"));
     expect((await sw.request("/?view=entries", { mode: "navigate" }))!.body).toBe("new page");
-  });
-
-  it("drops the previous build's cached pages too when redirected to /login", async () => {
-    const sw = loadSw("new");
-    sw.store.set("pages-old", new Map([[ORIGIN + "/", res("signed-in page")]]));
-    sw.fetch.mockResolvedValueOnce(res("", false, "opaqueredirect"));
-    await sw.request("/", { mode: "navigate" });
-    expect([...sw.store.keys()].filter((k) => k.startsWith("pages-"))).toEqual([]);
   });
 
   it("copies a script served from the previous build's cache into this build's, so the next activate can't strand it", async () => {

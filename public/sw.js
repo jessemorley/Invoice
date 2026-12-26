@@ -15,7 +15,6 @@ self.addEventListener("install", () => {
 // Registered as /sw.js?build=<commit> (push-manager.tsx); "dev" disables caching.
 const BUILD = new URL(self.location.href).searchParams.get("build") || "dev";
 const CACHING = BUILD !== "dev";
-// The pages cache holds user-specific HTML; the login page deletes it.
 const PAGES_CACHE = `pages-${BUILD}`;
 const STATIC_CACHE = `static-${BUILD}`;
 
@@ -61,7 +60,10 @@ function staleCaches(keys) {
 // page's may never have been downloaded, and UpdateReloader reloads it once
 // online. Always refresh from the network in the background. `fresh=1`
 // (UpdateReloader, after a deploy) goes to the network first so the old build
-// isn't served again.
+// isn't served again, but only for FRESH_TIMEOUT_MS if there is a cached copy;
+// the late response still lands in the cache.
+const FRESH_TIMEOUT_MS = 3000;
+
 async function servePage(event) {
   const url = new URL(event.request.url);
   const fresh = url.searchParams.has("fresh");
@@ -74,22 +76,14 @@ async function servePage(event) {
     (await caches.match(key)) ||
     (await caches.match(key, { ignoreSearch: true }));
   const network = fetch(event.request).then(async (res) => {
-    if (res.ok) {
-      await cache.put(key, res.clone());
-    } else if (res.type === "opaqueredirect") {
-      // The proxy only redirects "/" to /login, so the session is gone: drop
-      // the user's cached pages, every build's. The open page finds out from
-      // its own data loaders (SignedOutError in view-loaders.ts) and goes to
-      // /login.
-      const keys = await caches.keys();
-      await Promise.all(keys.filter((k) => k.startsWith("pages-")).map((k) => caches.delete(k)));
-    }
+    if (res.ok) await cache.put(key, res.clone());
     return res;
   });
   if (!cached) return network;
-  if (fresh) return network.catch(() => cached);
   event.waitUntil(network.catch(() => {}));
-  return cached;
+  if (!fresh) return cached;
+  const timeout = new Promise((resolve) => setTimeout(resolve, FRESH_TIMEOUT_MS, cached));
+  return Promise.race([network.catch(() => cached), timeout]);
 }
 
 // Hashed filenames never change content, so cache first with no refresh.

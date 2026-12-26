@@ -1,5 +1,6 @@
-// The proxy's login redirects only run on network requests — the offline
-// shell relies on them for "/" and must not have them on /sw.js.
+// The proxy redirects signed-out users to /login. It must stay off the static
+// app page (launch would wait on auth) and off /sw.js.
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -52,12 +53,23 @@ describe("proxy redirects", () => {
 });
 
 describe("proxy matcher", () => {
-  const matches = (path: string) => config.matcher.some((m) => new RegExp(`^${m}$`).test(path));
+  // Next's own matcher evaluation, so `has` conditions count.
+  const matches = (path: string, headers: Record<string, string> = {}) =>
+    unstable_doesMiddlewareMatch({ config, nextConfig: {}, url: `https://app.test${path}`, headers });
 
-  it("runs on the app, login and API routes", () => {
-    for (const path of ["/", "/login", "/api/invoices/1/pdf", "/api/expenses/1/receipt"]) {
+  it("runs on login and API routes", () => {
+    for (const path of ["/login", "/api/invoices/1/pdf", "/api/expenses/1/receipt"]) {
       expect(matches(path), path).toBe(true);
     }
+  });
+
+  it("skips loading the static app page, so launch never waits on auth", () => {
+    expect(matches("/")).toBe(false);
+    expect(matches("/?view=invoices")).toBe(false);
+  });
+
+  it("still runs on server actions, which POST to the app page", () => {
+    expect(matches("/", { "next-action": "abc" })).toBe(true);
   });
 
   it("skips the service worker, static assets, manifest, icons and webhook/job endpoints", () => {
