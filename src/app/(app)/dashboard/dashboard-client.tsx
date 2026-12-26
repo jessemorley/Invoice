@@ -11,7 +11,7 @@ import {
   INVOICE_STATUS_COLOR,
   displayStatus,
 } from "@/components/invoice-status-badge";
-import { ClientChip } from "@/app/(app)/invoices/invoices-client";
+import { ClientChip } from "@/components/client-chip";
 import {
   Card,
   CardContent,

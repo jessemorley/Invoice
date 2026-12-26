@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { ClientSquircle } from "@/components/client-squircle";
-import { InvoiceStatusBadge, INVOICE_STATUS_COLOR, INVOICE_STATUS_LABEL, displayStatus, type DisplayStatus } from "@/components/invoice-status-badge";
+import { InvoiceStatusBadge, INVOICE_STATUS_LABEL, SETTABLE_STATUSES, displayStatus, type DisplayStatus } from "@/components/invoice-status-badge";
 import { revalidateInvoices, loadEntrySheetData, updateInvoiceStatus } from "./actions";
 import { invalidate } from "@/lib/invalidate";
 import { useInvoiceWorkflow } from "@/hooks/use-invoice-workflow";
@@ -11,7 +11,7 @@ import type { Invoice, InvoiceEmail, InvoiceStatus, Entry, Client, WorkflowRate 
 import type { SuggestedInvoice } from "@/lib/queries";
 import type { InvoiceFilters } from "@/lib/queries";
 import type { GeneratedInvoice } from "./actions";
-import { formatAUD, formatDateShort, formatDateShortRelative, toLocalDateStr } from "@/lib/format";
+import { formatAUD, formatDateShort, toLocalDateStr } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,11 +52,12 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SortableTableHead, tableHeadCellBase } from "@/components/sortable-table-head";
 import { cn } from "@/lib/utils";
 import { ViewHeader } from "@/components/view-header";
+import { MobileInvoiceList, MobileInvoiceListSkeleton, MobileSuggestedList } from "./mobile-invoice-list";
 import { InvoiceSheet } from "@/components/invoice-sheet";
 import { GenerateSheet } from "@/components/generate-sheet";
 import { SuggestedInvoiceSheet } from "@/components/suggested-invoice-sheet";
 import { EntrySheet } from "@/components/entry-sheet";
-import { ChevronDown, Clock, FileClock, FileText, MailWarning, Plus, RefreshCw, Search, SearchX, Send, X } from "lucide-react";
+import { ChevronDown, Clock, FileText, MailWarning, Plus, RefreshCw, Search, SearchX, Send, X } from "lucide-react";
 
 type SortKey = NonNullable<InvoiceFilters["sortKey"]>;
 
@@ -113,9 +114,6 @@ const STATUS_VARIANT: Record<DisplayStatus, "outline" | "secondary" | "default" 
   paid:    "default",
 };
 
-// Only the three stored values are selectable — "overdue" is derived, not set by hand.
-const SETTABLE_STATUSES: InvoiceStatus[] = ["draft", "issued", "paid"];
-
 function StatusBadge({
   status,
   onStatusChange,
@@ -171,102 +169,6 @@ function EmailBadge({ email, showDate = false }: { email: InvoiceEmail; showDate
   );
 }
 
-// Email chip: icon carries the status, the label is just when — "13 Aug" / "Yesterday".
-function emailChip(email: InvoiceEmail | null): { text: string; icon: typeof Send; destructive?: boolean } | null {
-  if (email?.status === "sent") {
-    const when = email.sent_at ? formatDateShortRelative(toLocalDateStr(new Date(email.sent_at))) : "Sent";
-    return { text: email.as_quote ? `Quote ${when}` : when, icon: Send };
-  }
-  if (email?.status === "pending") {
-    return { text: formatDateShortRelative(toLocalDateStr(new Date(email.scheduled_for))), icon: Clock };
-  }
-  if (email?.status === "failed") return { text: "Failed", icon: MailWarning, destructive: true };
-  if (email?.status === "bounced") return { text: "Bounced", icon: MailWarning, destructive: true };
-  return null;
-}
-
-export function ClientChip({ name, color }: { name: string; color: string }) {
-  return (
-    <span className="flex min-w-0 items-center gap-1.5 rounded-full border py-1 pl-[5px] pr-2.5">
-      <ClientSquircle name={name} color={color} className="size-5 rounded-full text-[8px]" />
-      <span className="text-[13px] text-foreground truncate">{name}</span>
-    </span>
-  );
-}
-
-// Coloured dot + label on a tint of the same colour. The invisible border makes
-// it as tall as the email chip, so cards with and without one are the same height.
-function StatusChip({ color, label }: { color: string; label: string }) {
-  return (
-    <span
-      className="flex items-center gap-1.5 rounded-full border border-transparent px-2.5 py-1 text-[13px] font-medium shrink-0"
-      style={{ color, backgroundColor: `${color}1f` }}
-    >
-      <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
-      {label}
-    </span>
-  );
-}
-
-function InvoiceCard({ invoice }: { invoice: Invoice }) {
-  const email = emailChip(invoice.email);
-  const status = displayStatus(invoice.status, invoice.due_date);
-  return (
-    <div className="rounded-xl border dark:border-white/15 overflow-hidden cursor-pointer">
-      <div className="flex items-center gap-3 bg-card px-3 py-3 transition-colors hover:bg-accent/50">
-        <span className="text-[13px] font-medium text-foreground tabular-nums shrink-0">{invoice.number}</span>
-        <ClientChip name={invoice.client.name} color={invoice.client.color} />
-        <span className="ml-auto text-[13px] tabular-nums text-foreground shrink-0">{formatAUD(invoice.subtotal)}</span>
-      </div>
-      {/* Footer sits recessed under the card head: grey in light, near-black in dark.
-          Not a bare bg-black — text-foreground is near-black in light mode. */}
-      <div className="flex items-center gap-3 border-t dark:border-white/15 bg-muted dark:bg-black px-3 py-1.5">
-        {invoice.issued_date && (
-          <span className="text-[13px] text-muted-foreground shrink-0">{formatDateShort(invoice.issued_date)}</span>
-        )}
-        {email && (
-          <span
-            className={cn(
-              "flex items-center gap-1 rounded-full border px-2.5 py-1 text-[13px] shrink-0",
-              email.destructive ? "text-destructive" : "text-foreground"
-            )}
-          >
-            <email.icon className="size-4 shrink-0 opacity-50" />
-            {email.text}
-          </span>
-        )}
-        <span className="ml-auto">
-          <StatusChip color={INVOICE_STATUS_COLOR[status]} label={INVOICE_STATUS_LABEL[status]} />
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function SuggestedInvoiceCard({ group }: { group: SuggestedInvoice }) {
-  return (
-    <div className="rounded-xl border border-dashed dark:border-white/15 overflow-hidden cursor-pointer opacity-70">
-      <div className="flex items-center gap-3 bg-card px-3 py-3 transition-colors hover:bg-accent/50">
-        <span className="text-[13px] font-medium text-foreground shrink-0">{group.dateRange}</span>
-        <ClientChip name={group.clientName} color={group.clientColor} />
-        <span className="ml-auto text-[13px] tabular-nums text-foreground shrink-0">{formatAUD(group.subtotal)}</span>
-      </div>
-      <div className="flex items-center gap-3 border-t border-dashed dark:border-white/15 bg-muted dark:bg-black px-3 py-1.5">
-        <span className="flex items-center gap-1 text-[13px] text-foreground shrink-0">
-          <FileClock className="size-4 shrink-0 opacity-50" />
-          {group.entryCount} {group.entryCount === 1 ? "entry" : "entries"}
-        </span>
-        <span className="ml-auto">
-          <StatusChip
-            color={group.ready ? "#3b82f6" : "#9ca3af"}
-            label={group.ready ? "Ready" : "In progress"}
-          />
-        </span>
-      </div>
-    </div>
-  );
-}
-
 function SkeletonTableRows({ count = 8 }: { count?: number }) {
   return (
     <>
@@ -286,28 +188,6 @@ function SkeletonTableRows({ count = 8 }: { count?: number }) {
         </TableRow>
       ))}
     </>
-  );
-}
-
-function SkeletonMobileCards({ count = 6 }: { count?: number }) {
-  return (
-    <div className="px-4 py-4 flex flex-col gap-3">
-      {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="rounded-xl border dark:border-white/15 overflow-hidden">
-          {/* Client chip (30px) and status chip (29.5px) drive InvoiceCard's height */}
-          <div className="flex items-center gap-3 bg-card px-3 py-3">
-            <Skeleton className="h-3 w-12" />
-            <Skeleton className="h-[30px] w-28 rounded-full" />
-            <Skeleton className="ml-auto h-3 w-16" />
-          </div>
-          <div className="flex items-center gap-3 border-t dark:border-white/15 bg-muted dark:bg-black px-3 py-1.5">
-            <Skeleton className="h-3 w-12" />
-            <Skeleton className="h-[29.5px] w-24 rounded-full" />
-            <Skeleton className="ml-auto h-[29.5px] w-16 rounded-full" />
-          </div>
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -405,7 +285,10 @@ export function InvoicesClient({ invoices: initialInvoices = EMPTY_INVOICES, uni
     }
 
     if (statusFilters.length > 0) {
-      result = result.filter((inv) => statusFilters.includes(displayStatus(inv.status, inv.due_date)));
+      // Overdue invoices are issued ones too, so both filters match them.
+      result = result.filter(
+        (inv) => statusFilters.includes(inv.status) || statusFilters.includes(displayStatus(inv.status, inv.due_date))
+      );
     }
 
     if (clientFilter !== "all") {
@@ -746,7 +629,7 @@ export function InvoicesClient({ invoices: initialInvoices = EMPTY_INVOICES, uni
           </div>
         </div>
         {loading ? (
-          <SkeletonMobileCards />
+          <MobileInvoiceListSkeleton />
         ) : listMode === "suggested" ? (
           visibleSuggested.length === 0 ? (
             <Empty className={EMPTY_FILL}>
@@ -759,13 +642,10 @@ export function InvoicesClient({ invoices: initialInvoices = EMPTY_INVOICES, uni
               </EmptyHeader>
             </Empty>
           ) : (
-            <div className="flex flex-col gap-3 px-4 pt-4 pb-28">
-              {visibleSuggested.map((g) => (
-                <div key={g.key} onClick={() => { setSelectedGroup(g); setSuggestedOpen(true); }}>
-                  <SuggestedInvoiceCard group={g} />
-                </div>
-              ))}
-            </div>
+            <MobileSuggestedList
+              groups={visibleSuggested}
+              onOpen={(g) => { setSelectedGroup(g); setSuggestedOpen(true); }}
+            />
           )
         ) : filteredInvoices.length === 0 ? (
           initialInvoices.length === 0 ? (
@@ -795,14 +675,12 @@ export function InvoicesClient({ invoices: initialInvoices = EMPTY_INVOICES, uni
             </Empty>
           )
         ) : (
-          <div className="px-4 pt-4 pb-28 flex flex-col gap-3">
-            {visibleInvoices.map((inv) => (
-              <div key={inv.id} onClick={() => openInvoice(inv)}>
-                <InvoiceCard invoice={inv} />
-              </div>
-            ))}
-            {hasMore && <div className="h-8" />}
-          </div>
+          <MobileInvoiceList
+            invoices={filteredInvoices}
+            limit={displayCount}
+            onOpen={openInvoice}
+            onStatusChange={handleStatusChange}
+          />
         )}
       </div>
 
