@@ -12,7 +12,6 @@ import type { SuggestedInvoice } from "@/lib/queries";
 import type { InvoiceFilters } from "@/lib/queries";
 import type { GeneratedInvoice } from "./actions";
 import { formatAUD, formatDateShort, toLocalDateStr } from "@/lib/format";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -102,27 +101,36 @@ const STATUS_TABS = [
   { value: "paid", label: "Paid" },
 ] as const;
 
-const EMAIL_VARIANT: Record<InvoiceEmail["status"], "default" | "secondary" | "destructive"> = {
-  pending: "secondary",
-  sent:    "secondary",
-  failed:  "destructive",
-  bounced: "destructive",
+const EMAIL_CHIP: Record<InvoiceEmail["status"], { icon: typeof Send; label: string }> = {
+  sent:    { icon: Send, label: "Sent" },
+  pending: { icon: Clock, label: "Scheduled" },
+  failed:  { icon: MailWarning, label: "Failed" },
+  bounced: { icon: MailWarning, label: "Bounced" },
 };
 
-function EmailBadge({ email, showDate = false }: { email: InvoiceEmail; showDate?: boolean }) {
-  const date = email.status === "sent" && email.sent_at
-    ? formatDateShort(toLocalDateStr(new Date(email.sent_at)))
-    : email.status === "pending"
-    ? formatDateShort(toLocalDateStr(new Date(email.scheduled_for)))
-    : null;
+// Outlined like ClientChip, or tinted red when the email needs attention (over the
+// page background, like the status pill, hence the one-colour gradient). The
+// icon carries sent/scheduled, so those show just the date.
+function EmailChip({ email }: { email: InvoiceEmail }) {
+  const { icon: Icon, label } = EMAIL_CHIP[email.status];
+  const isError = email.status === "failed" || email.status === "bounced";
+  const at = email.status === "sent" ? email.sent_at : email.status === "pending" ? email.scheduled_for : null;
 
   return (
-    <Badge variant={EMAIL_VARIANT[email.status]} className="h-5 py-0">
-      {email.status === "sent" && <Send />}
-      {email.status === "pending" && <Clock />}
-      {(email.status === "failed" || email.status === "bounced") && <MailWarning />}
-      {showDate && date && <span>{date}</span>}
-    </Badge>
+    <span
+      className={cn(
+        "inline-flex h-[30px] items-center gap-1.5 rounded-full border px-2.5 text-[13px] whitespace-nowrap",
+        isError && "border-transparent bg-background bg-linear-to-r from-destructive/12 to-destructive/12 font-medium text-destructive"
+      )}
+    >
+      <Icon className={cn("size-3.5 shrink-0", !isError && "text-muted-foreground")} aria-hidden />
+      {at ? (
+        <>
+          <span className="sr-only">{label}</span>
+          {formatDateShort(toLocalDateStr(new Date(at)))}
+        </>
+      ) : label}
+    </span>
   );
 }
 
@@ -136,7 +144,7 @@ function SkeletonTableRows({ count = 8 }: { count?: number }) {
           <TableCell className="py-3 px-6">
             <Skeleton className="h-[30px] w-32 rounded-full" />
           </TableCell>
-          <TableCell className="py-3 px-6"><Skeleton className="h-5 w-12 rounded-full" /></TableCell>
+          <TableCell className="py-3 px-6"><Skeleton className="h-[30px] w-20 rounded-full" /></TableCell>
           <TableCell className="py-3 px-6 text-right"><Skeleton className="h-4 w-16 ml-auto" /></TableCell>
           <TableCell className="py-3 px-6 text-right"><Skeleton className="h-[30px] w-20 ml-auto rounded-full" /></TableCell>
         </TableRow>
@@ -451,8 +459,8 @@ export function InvoicesClient({ invoices: initialInvoices = EMPTY_INVOICES, uni
                 <SortableTableHead className={cn(tableHeadCellBase, "w-24")} {...sh("number")}>Number</SortableTableHead>
                 <SortableTableHead className={cn(tableHeadCellBase, "w-28")} {...sh("issued_date")}>Issued</SortableTableHead>
                 <SortableTableHead className={cn(tableHeadCellBase)} {...sh("client")}>Client</SortableTableHead>
-                <TableHead className={cn(tableHeadCellBase, "w-36")}>Email</TableHead>
-                <SortableTableHead className={cn(tableHeadCellBase, "w-28")} align="right" {...sh("total")}>Total</SortableTableHead>
+                <TableHead className={cn(tableHeadCellBase, "w-40")}>Email</TableHead>
+                <SortableTableHead className={cn(tableHeadCellBase, "w-32")} align="right" {...sh("total")}>Total</SortableTableHead>
                 <SortableTableHead className={cn(tableHeadCellBase, "w-40")} align="right" {...sh("status")}>Status</SortableTableHead>
               </TableRow>
             </TableHeader>
@@ -482,7 +490,7 @@ export function InvoicesClient({ invoices: initialInvoices = EMPTY_INVOICES, uni
                       </div>
                     </TableCell>
                     <TableCell className="py-3 px-6">
-                      {inv.email && <EmailBadge email={inv.email} showDate />}
+                      {inv.email && <EmailChip email={inv.email} />}
                     </TableCell>
                     <TableCell className="text-sm text-right tabular-nums py-3 px-6">
                       {formatAUD(inv.subtotal)}
