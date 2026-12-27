@@ -21,7 +21,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, RefreshCw, Search } from "lucide-react";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { ClientChip } from "@/components/client-chip";
-import { InvoiceStatusBadge, INVOICE_STATUS_COLOR } from "@/components/invoice-status-badge";
+import { InvoiceStatusBadge } from "@/components/invoice-status-badge";
 
 type ViewMode = "invoice" | "week" | "none";
 
@@ -165,16 +165,18 @@ function groupByWeek(entries: Entry[]): WeekGroup[] {
 function SkeletonRow() {
   return (
     <>
-      {/* Mobile — 43px is DateTile's height, which drives the real row */}
+      {/* Mobile — the text line (20px), gap (4px) and client chip (30px) drive the real row */}
       <div className="md:hidden flex items-center gap-2 py-2 pl-2 pr-3">
         <Skeleton className="w-9 h-[43px] rounded-lg shrink-0" />
-        <div className="flex-1 min-w-0 flex items-center gap-1.5">
-          <Skeleton className="h-[30px] w-28 rounded-full" />
-          <Skeleton className="h-3 w-12" />
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Skeleton className="h-3 w-16" />
-          <Skeleton className="size-2 rounded-full" />
+        <div className="flex-1 min-w-0 flex flex-col gap-1">
+          <div className="flex h-5 items-center justify-between">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-3 w-16" />
+          </div>
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-[30px] w-28 rounded-full" />
+            <Skeleton className="h-[26px] w-16 rounded-full" />
+          </div>
         </div>
       </div>
       {/* Desktop — the client chip (30px) drives row height to match the real row */}
@@ -246,7 +248,6 @@ function EntryRow({
     (entry.workflow_type === "Own Brand" && entry.brand) || entry.workflow_type;
   const total = entry.base_amount + entry.bonus_amount;
   const isFuture = entry.date > todayInSydney();
-  const status = entry.invoice?.status ?? "uninvoiced";
 
   return (
     <button
@@ -258,34 +259,19 @@ function EntryRow({
       {/* Mobile */}
       <div className={`md:hidden flex items-center gap-2 py-2 pl-2 pr-3 ${isFuture ? "opacity-70" : ""}`}>
         <DateTile date={entry.date} />
-        <div className="flex-1 min-w-0">
-          {showClient ? (
-            <div className="flex items-center gap-1.5">
+        <div className="flex-1 min-w-0 flex flex-col gap-1">
+          <div className="flex items-center gap-2 text-sm text-foreground">
+            <span className="flex-1 min-w-0 truncate">{mobileDescription}</span>
+            <span className="shrink-0 tabular-nums">{formatAUD(total)}</span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            {showClient ? (
               <ClientChip name={entry.client.name} color={entry.client.color} />
-              {/* The chip gives way first, down to 90px (96px less the gap): its avatar still identifies the client. */}
-              <span className="shrink-0 max-w-[calc(100%-96px)] text-[13px] text-muted-foreground truncate">
-                {mobileDescription}
-              </span>
-            </div>
-          ) : (
-            <>
-              <span className="text-sm font-medium text-foreground truncate block">
-                {mobileDescription}
-              </span>
-              <span className="text-xs text-muted-foreground tabular-nums mt-0.5 block">
-                {formatDate(entry.date)}
-              </span>
-            </>
-          )}
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-sm tabular-nums text-foreground">
-            {formatAUD(total)}
-          </span>
-          <span
-            className="size-2 rounded-full shrink-0"
-            style={{ backgroundColor: INVOICE_STATUS_COLOR[status] }}
-          />
+            ) : (
+              <span className="text-xs text-muted-foreground tabular-nums">{formatDate(entry.date)}</span>
+            )}
+            <EntryInvoiceBadge invoice={entry.invoice} />
+          </div>
         </div>
       </div>
 
