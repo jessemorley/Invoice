@@ -165,19 +165,17 @@ function groupByWeek(entries: Entry[]): WeekGroup[] {
 function SkeletonRow() {
   return (
     <>
-      {/* Mobile — the text line (20px), gap (4px) and client chip (30px) drive the real row */}
-      <div className="md:hidden flex items-center gap-2 py-2 pl-2 pr-3">
+      {/* Mobile — the text line (16px), gap (6px) and chips (26px) drive the real row */}
+      <div className="md:hidden flex items-center gap-2 px-3 py-2.5">
         <Skeleton className="w-9 h-[43px] rounded-lg shrink-0" />
-        <div className="flex-1 min-w-0 flex flex-col gap-1">
-          <div className="flex h-5 items-center justify-between">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="h-3 w-16" />
-          </div>
-          <div className="flex items-center justify-between">
-            <Skeleton className="h-[30px] w-28 rounded-full" />
+        <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+          <Skeleton className="my-0.5 h-3 w-24" />
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-[26px] w-24 rounded-full" />
             <Skeleton className="h-[26px] w-16 rounded-full" />
           </div>
         </div>
+        <Skeleton className="h-3 w-16 shrink-0" />
       </div>
       {/* Desktop — the client chip (30px) drives row height to match the real row */}
       <div className="hidden md:flex items-center gap-3 px-4 py-3">
@@ -242,10 +240,9 @@ function EntryRow({
   onEdit: (entry: Entry) => void;
 }) {
   const description = entry.label || entry.description || entry.workflow_type;
-  // Desktop shows the brand alongside; mobile has room for one, so Own Brand shows the brand
-  const mobileDescription =
-    entry.label || entry.description ||
-    (entry.workflow_type === "Own Brand" && entry.brand) || entry.workflow_type;
+  const role =
+    entry.role === "Photographer" ? "P" : entry.role === "Operator" ? "O" : entry.role;
+  const extras = [entry.brand, role].filter(Boolean).map((x) => `(${x})`);
   const total = entry.base_amount + entry.bonus_amount;
   const isFuture = entry.date > todayInSydney();
 
@@ -257,22 +254,23 @@ function EntryRow({
       onClick={() => onEdit(entry)}
     >
       {/* Mobile */}
-      <div className={`md:hidden flex items-center gap-2 py-2 pl-2 pr-3 ${isFuture ? "opacity-70" : ""}`}>
+      <div className={`md:hidden flex items-center gap-2 px-3 py-2.5 ${isFuture ? "opacity-70" : ""}`}>
         <DateTile date={entry.date} />
-        <div className="flex-1 min-w-0 flex flex-col gap-1">
-          <div className="flex items-center gap-2 text-sm text-foreground">
-            <span className="flex-1 min-w-0 truncate">{mobileDescription}</span>
-            <span className="shrink-0 tabular-nums">{formatAUD(total)}</span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
+        <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+          <span className="truncate text-xs text-foreground">
+            {description}
+            {extras.length > 0 && <span className="text-muted-foreground"> {extras.join(" ")}</span>}
+          </span>
+          <div className="flex items-center gap-2">
             {showClient ? (
-              <ClientChip name={entry.client.name} color={entry.client.color} />
+              <ClientChip name={entry.client.name} color={entry.client.color} small />
             ) : (
               <span className="text-xs text-muted-foreground tabular-nums">{formatDate(entry.date)}</span>
             )}
             <EntryInvoiceBadge invoice={entry.invoice} />
           </div>
         </div>
+        <span className="shrink-0 text-sm tabular-nums text-foreground">{formatAUD(total)}</span>
       </div>
 
       {/* Desktop */}
@@ -289,22 +287,11 @@ function EntryRow({
           <span className="text-sm text-foreground truncate">
             {description}
           </span>
-          {entry.brand && (
-            <span className="text-sm text-muted-foreground shrink-0">
-              ({entry.brand})
+          {extras.map((extra, i) => (
+            <span key={i} className="text-sm text-muted-foreground shrink-0">
+              {extra}
             </span>
-          )}
-          {entry.role && (
-            <span className="text-sm text-muted-foreground shrink-0">
-              (
-              {entry.role === "Photographer"
-                ? "P"
-                : entry.role === "Operator" || entry.role === "O"
-                  ? "O"
-                  : entry.role}
-              )
-            </span>
-          )}
+          ))}
         </div>
         <span className="text-xs text-muted-foreground w-20 shrink-0">
           {entry.billing_type === "day_rate" &&
