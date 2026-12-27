@@ -166,9 +166,9 @@ function SkeletonRow() {
   return (
     <>
       {/* Mobile — 43px is DateTile's height, which drives the real row */}
-      <div className="md:hidden flex items-center gap-3 px-3 py-2">
+      <div className="md:hidden flex items-center gap-2 py-2 pl-2 pr-3">
         <Skeleton className="w-9 h-[43px] rounded-lg shrink-0" />
-        <div className="flex-1 min-w-0 flex items-center gap-2">
+        <div className="flex-1 min-w-0 flex items-center gap-1.5">
           <Skeleton className="h-[30px] w-28 rounded-full" />
           <Skeleton className="h-3 w-12" />
         </div>
@@ -256,13 +256,14 @@ function EntryRow({
       onClick={() => onEdit(entry)}
     >
       {/* Mobile */}
-      <div className={`md:hidden flex items-center gap-3 px-3 py-2 ${isFuture ? "opacity-70" : ""}`}>
+      <div className={`md:hidden flex items-center gap-2 py-2 pl-2 pr-3 ${isFuture ? "opacity-70" : ""}`}>
         <DateTile date={entry.date} />
         <div className="flex-1 min-w-0">
           {showClient ? (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <ClientChip name={entry.client.name} color={entry.client.color} />
-              <span className="flex-1 min-w-0 text-[13px] text-muted-foreground truncate">
+              {/* The chip gives way first, down to 90px (96px less the gap): its avatar still identifies the client. */}
+              <span className="shrink-0 max-w-[calc(100%-96px)] text-[13px] text-muted-foreground truncate">
                 {mobileDescription}
               </span>
             </div>
