@@ -21,7 +21,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, RefreshCw, Search } from "lucide-react";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { ClientChip } from "@/components/client-chip";
-import { InvoiceStatusBadge } from "@/components/invoice-status-badge";
+import { InvoiceStatusBadge, INVOICE_STATUS_COLOR } from "@/components/invoice-status-badge";
 
 type ViewMode = "invoice" | "week" | "none";
 
@@ -43,7 +43,7 @@ function DateTile({ date }: { date: string }) {
   const d = new Date(date + "T00:00:00");
   // Styled after the entry sheet's DateCardPicker cards, scaled down for the row.
   return (
-    <span className="inline-flex w-9 shrink-0 flex-col items-center gap-0.5 rounded-lg bg-muted py-1.5 leading-none dark:bg-black">
+    <span className="inline-flex w-9 shrink-0 flex-col items-center justify-center self-stretch gap-0.5 rounded-lg bg-muted py-1.5 leading-none dark:bg-black">
       <span className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
         {d.toLocaleDateString("en-AU", { weekday: "short" })}
       </span>
@@ -165,17 +165,15 @@ function groupByWeek(entries: Entry[]): WeekGroup[] {
 function SkeletonRow() {
   return (
     <>
-      {/* Mobile — the text line (16px), gap (6px) and chips (26px) drive the real row */}
-      <div className="md:hidden flex items-center gap-2 px-3 py-2.5">
+      {/* Mobile — 43px is DateTile's height, which drives the real row */}
+      <div className="md:hidden flex items-center gap-3 px-3 py-2.5">
         <Skeleton className="w-9 h-[43px] rounded-lg shrink-0" />
         <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-          <Skeleton className="my-0.5 h-3 w-24" />
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-[26px] w-24 rounded-full" />
-            <Skeleton className="h-[26px] w-16 rounded-full" />
-          </div>
+          <Skeleton className="my-[3px] h-3 w-24" />
+          <Skeleton className="h-4 w-24 rounded-full" />
         </div>
         <Skeleton className="h-3 w-16 shrink-0" />
+        <Skeleton className="-ml-1 size-2 rounded-full shrink-0" />
       </div>
       {/* Desktop — the client chip (30px) drives row height to match the real row */}
       <div className="hidden md:flex items-center gap-3 px-4 py-3">
@@ -245,6 +243,7 @@ function EntryRow({
   const extras = [entry.brand, role].filter(Boolean).map((x) => `(${x})`);
   const total = entry.base_amount + entry.bonus_amount;
   const isFuture = entry.date > todayInSydney();
+  const status = entry.invoice?.status ?? "uninvoiced";
 
   return (
     <button
@@ -254,23 +253,28 @@ function EntryRow({
       onClick={() => onEdit(entry)}
     >
       {/* Mobile */}
-      <div className={`md:hidden flex items-center gap-2 px-3 py-2.5 ${isFuture ? "opacity-70" : ""}`}>
+      <div className={`md:hidden flex items-center gap-3 px-3 py-2.5 ${isFuture ? "opacity-70" : ""}`}>
         <DateTile date={entry.date} />
         <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-          <span className="truncate text-xs text-foreground">
+          <span className="truncate text-sm leading-[18px] text-foreground">
             {description}
             {extras.length > 0 && <span className="text-muted-foreground"> {extras.join(" ")}</span>}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex">
             {showClient ? (
               <ClientChip name={entry.client.name} color={entry.client.color} small />
             ) : (
               <span className="text-xs text-muted-foreground tabular-nums">{formatDate(entry.date)}</span>
             )}
-            <EntryInvoiceBadge invoice={entry.invoice} />
           </div>
         </div>
         <span className="shrink-0 text-sm tabular-nums text-foreground">{formatAUD(total)}</span>
+        <span
+          role="img"
+          aria-label={status}
+          className="-ml-1 size-2 rounded-full shrink-0"
+          style={{ backgroundColor: INVOICE_STATUS_COLOR[status] }}
+        />
       </div>
 
       {/* Desktop */}
