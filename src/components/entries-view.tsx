@@ -168,13 +168,13 @@ function SkeletonRow() {
       {/* Mobile — 43px is DateTile's height, which drives the real row */}
       <div className="md:hidden flex items-center gap-3 px-3 py-2">
         <Skeleton className="w-9 h-[43px] rounded-lg shrink-0" />
-        <div className="flex-1 min-w-0 flex flex-col gap-2">
-          <Skeleton className="h-3 w-32" />
-          <Skeleton className="h-3 w-20" />
+        <div className="flex-1 min-w-0 flex items-center gap-2">
+          <Skeleton className="h-[30px] w-28 rounded-full" />
+          <Skeleton className="h-3 w-12" />
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Skeleton className="size-2 rounded-full" />
           <Skeleton className="h-3 w-16" />
+          <Skeleton className="size-2 rounded-full" />
         </div>
       </div>
       {/* Desktop — the client chip (30px) drives row height to match the real row */}
@@ -260,12 +260,12 @@ function EntryRow({
         <DateTile date={entry.date} />
         <div className="flex-1 min-w-0">
           {showClient ? (
-            <>
-              <span className="text-[13px] text-foreground truncate block">{entry.client.name}</span>
-              <span className="text-[13px] text-muted-foreground truncate block">
+            <div className="flex items-center gap-2">
+              <ClientChip name={entry.client.name} color={entry.client.color} />
+              <span className="flex-1 min-w-0 text-[13px] text-muted-foreground truncate">
                 {mobileDescription}
               </span>
-            </>
+            </div>
           ) : (
             <>
               <span className="text-sm font-medium text-foreground truncate block">
@@ -278,13 +278,13 @@ function EntryRow({
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <span className="text-sm tabular-nums text-foreground">
+            {formatAUD(total)}
+          </span>
           <span
             className="size-2 rounded-full shrink-0"
             style={{ backgroundColor: INVOICE_STATUS_COLOR[status] }}
           />
-          <span className="text-sm tabular-nums text-foreground">
-            {formatAUD(total)}
-          </span>
         </div>
       </div>
 
