@@ -4,7 +4,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 // Roughly the title's top padding: scrolling that far puts its first pixel
-// under the header, which is when the header takes its surface and divider.
+// under the header, which is when the header shows its divider.
 const HEADER_CHROME_SCROLL = 20;
 // Further down the title is fully hidden; that's when the header title appears.
 const LARGE_TITLE_SCROLL = 44;

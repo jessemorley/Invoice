@@ -72,11 +72,9 @@ export function ViewHeader({ title, searchValue, onSearchChange, actions, filter
     <header
       className={cn(
         "flex h-14 items-center border-b transition-colors",
-        // Large-title mode: the header is flush with the page until the title
-        // docks, then it lifts to a surface with its divider back.
-        borderHidden
-          ? "border-transparent bg-transparent md:border-border"
-          : collapsingTitle && "max-md:bg-card"
+        // Large-title mode: no divider until the title docks. The background stays
+        // the page colour throughout, to match the iOS status bar area above it.
+        borderHidden && "border-transparent md:border-border"
       )}
     >
       <div className="relative flex items-center justify-between gap-2 w-full max-w-6xl mx-auto px-4 md:px-6">
