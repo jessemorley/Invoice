@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useRef, useCallback, useEffect } from "react";
+import { useState, useTransition, useRef, useCallback, useEffect, useLayoutEffect } from "react";
 import {
   revalidateEntries,
   loadEarlierEntries,
@@ -491,6 +491,42 @@ function ListView({
   );
 }
 
+const RISE_COUNT = 6; // about a screenful
+
+// Script-driven rather than a CSS animation: views are toggled with display:none,
+// which would replay a CSS animation on every tab switch.
+function riseCards(list: HTMLElement | null, delay: number) {
+  if (!list || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cards = [...(list.firstElementChild?.children ?? [])].slice(0, RISE_COUNT);
+  cards.forEach((card, i) =>
+    card.animate(
+      [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
+      { duration: 220, delay: delay + i * 30, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" },
+    ),
+  );
+}
+
+// Cards rise in once: as the splash clears, or when they replace the skeleton.
+function useCardEntrance(loading: boolean) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const splashGone = useRef(false);
+
+  useEffect(() => {
+    const handler = () => {
+      splashGone.current = true;
+      riseCards(listRef.current, 100); // in step with the splash background's delay
+    };
+    window.addEventListener("app:ready", handler, { once: true });
+    return () => window.removeEventListener("app:ready", handler);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!loading && splashGone.current) riseCards(listRef.current, 0);
+  }, [loading]);
+
+  return listRef;
+}
+
 export function EntriesView({
   entries: initialEntries,
   clients,
@@ -505,6 +541,7 @@ export function EntriesView({
   const [viewMode, setViewMode] = useState<ViewMode>("week");
   const [searchValue, setSearchValue] = useState("");
   const collapsing = useCollapsingTitle();
+  const listRef = useCardEntrance(loading);
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -679,7 +716,7 @@ export function EntriesView({
           {loading ? (
             <ContentSkeleton />
           ) : (
-            <>
+            <div ref={listRef}>
               {activeViewMode === "invoice" && (
                 <InvoiceView
                   entries={filteredEntries}
@@ -707,7 +744,7 @@ export function EntriesView({
                   isPending={isPending}
                 />
               )}
-            </>
+            </div>
           )}
         </div>
       </div>
