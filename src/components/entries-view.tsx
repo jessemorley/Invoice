@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useRef, useCallback, useEffect } from "react";
+import { useState, useTransition, useRef, useCallback, useEffect, useLayoutEffect } from "react";
 import {
   revalidateEntries,
   loadEarlierEntries,
@@ -43,7 +43,7 @@ function DateTile({ date }: { date: string }) {
   const d = new Date(date + "T00:00:00");
   // Styled after the entry sheet's DateCardPicker cards, scaled down for the row.
   return (
-    <span className="inline-flex w-9 shrink-0 flex-col items-center gap-0.5 rounded-lg bg-muted py-1.5 leading-none dark:bg-black">
+    <span className="inline-flex w-9 shrink-0 flex-col items-center justify-center self-stretch gap-0.5 rounded-lg bg-muted py-1.5 leading-none dark:bg-black">
       <span className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
         {d.toLocaleDateString("en-AU", { weekday: "short" })}
       </span>
@@ -166,16 +166,14 @@ function SkeletonRow() {
   return (
     <>
       {/* Mobile — 43px is DateTile's height, which drives the real row */}
-      <div className="md:hidden flex items-center gap-3 px-3 py-2">
+      <div className="md:hidden flex items-center gap-3 px-3 py-2.5">
         <Skeleton className="w-9 h-[43px] rounded-lg shrink-0" />
-        <div className="flex-1 min-w-0 flex flex-col gap-2">
-          <Skeleton className="h-3 w-32" />
-          <Skeleton className="h-3 w-20" />
+        <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+          <Skeleton className="my-[3px] h-3 w-24" />
+          <Skeleton className="h-4 w-24 rounded-full" />
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Skeleton className="size-2 rounded-full" />
-          <Skeleton className="h-3 w-16" />
-        </div>
+        <Skeleton className="h-3 w-16 shrink-0" />
+        <Skeleton className="-ml-1 size-2 rounded-full shrink-0" />
       </div>
       {/* Desktop — the client chip (30px) drives row height to match the real row */}
       <div className="hidden md:flex items-center gap-3 px-4 py-3">
@@ -240,10 +238,9 @@ function EntryRow({
   onEdit: (entry: Entry) => void;
 }) {
   const description = entry.label || entry.description || entry.workflow_type;
-  // Desktop shows the brand alongside; mobile has room for one, so Own Brand shows the brand
-  const mobileDescription =
-    entry.label || entry.description ||
-    (entry.workflow_type === "Own Brand" && entry.brand) || entry.workflow_type;
+  const role =
+    entry.role === "Photographer" ? "P" : entry.role === "Operator" ? "O" : entry.role;
+  const extras = [entry.brand, role].filter(Boolean).map((x) => `(${x})`);
   const total = entry.base_amount + entry.bonus_amount;
   const isFuture = entry.date > todayInSydney();
   const status = entry.invoice?.status ?? "uninvoiced";
@@ -256,36 +253,28 @@ function EntryRow({
       onClick={() => onEdit(entry)}
     >
       {/* Mobile */}
-      <div className={`md:hidden flex items-center gap-3 px-3 py-2 ${isFuture ? "opacity-70" : ""}`}>
+      <div className={`md:hidden flex items-center gap-3 px-3 py-2.5 ${isFuture ? "opacity-70" : ""}`}>
         <DateTile date={entry.date} />
-        <div className="flex-1 min-w-0">
-          {showClient ? (
-            <>
-              <span className="text-[13px] text-foreground truncate block">{entry.client.name}</span>
-              <span className="text-[13px] text-muted-foreground truncate block">
-                {mobileDescription}
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="text-sm font-medium text-foreground truncate block">
-                {mobileDescription}
-              </span>
-              <span className="text-xs text-muted-foreground tabular-nums mt-0.5 block">
-                {formatDate(entry.date)}
-              </span>
-            </>
-          )}
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <span
-            className="size-2 rounded-full shrink-0"
-            style={{ backgroundColor: INVOICE_STATUS_COLOR[status] }}
-          />
-          <span className="text-sm tabular-nums text-foreground">
-            {formatAUD(total)}
+        <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+          <span className="truncate text-sm leading-[18px] text-foreground">
+            {description}
+            {extras.length > 0 && <span className="text-muted-foreground"> {extras.join(" ")}</span>}
           </span>
+          <div className="flex">
+            {showClient ? (
+              <ClientChip name={entry.client.name} color={entry.client.color} small />
+            ) : (
+              <span className="text-xs text-muted-foreground tabular-nums">{formatDate(entry.date)}</span>
+            )}
+          </div>
         </div>
+        <span className="shrink-0 text-sm tabular-nums text-foreground">{formatAUD(total)}</span>
+        <span
+          role="img"
+          aria-label={status}
+          className="-ml-1 size-2 rounded-full shrink-0"
+          style={{ backgroundColor: INVOICE_STATUS_COLOR[status] }}
+        />
       </div>
 
       {/* Desktop */}
@@ -302,22 +291,11 @@ function EntryRow({
           <span className="text-sm text-foreground truncate">
             {description}
           </span>
-          {entry.brand && (
-            <span className="text-sm text-muted-foreground shrink-0">
-              ({entry.brand})
+          {extras.map((extra, i) => (
+            <span key={i} className="text-sm text-muted-foreground shrink-0">
+              {extra}
             </span>
-          )}
-          {entry.role && (
-            <span className="text-sm text-muted-foreground shrink-0">
-              (
-              {entry.role === "Photographer"
-                ? "P"
-                : entry.role === "Operator" || entry.role === "O"
-                  ? "O"
-                  : entry.role}
-              )
-            </span>
-          )}
+          ))}
         </div>
         <span className="text-xs text-muted-foreground w-20 shrink-0">
           {entry.billing_type === "day_rate" &&
@@ -513,6 +491,42 @@ function ListView({
   );
 }
 
+const RISE_COUNT = 6; // about a screenful
+
+// Script-driven rather than a CSS animation: views are toggled with display:none,
+// which would replay a CSS animation on every tab switch.
+function riseCards(list: HTMLElement | null, delay: number) {
+  if (!list || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cards = [...(list.firstElementChild?.children ?? [])].slice(0, RISE_COUNT);
+  cards.forEach((card, i) =>
+    card.animate(
+      [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
+      { duration: 220, delay: delay + i * 30, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" },
+    ),
+  );
+}
+
+// Cards rise in once: as the splash clears, or when they replace the skeleton.
+function useCardEntrance(loading: boolean) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const splashGone = useRef(false);
+
+  useEffect(() => {
+    const handler = () => {
+      splashGone.current = true;
+      riseCards(listRef.current, 100); // in step with the splash background's delay
+    };
+    window.addEventListener("app:ready", handler, { once: true });
+    return () => window.removeEventListener("app:ready", handler);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!loading && splashGone.current) riseCards(listRef.current, 0);
+  }, [loading]);
+
+  return listRef;
+}
+
 export function EntriesView({
   entries: initialEntries,
   clients,
@@ -527,6 +541,7 @@ export function EntriesView({
   const [viewMode, setViewMode] = useState<ViewMode>("week");
   const [searchValue, setSearchValue] = useState("");
   const collapsing = useCollapsingTitle();
+  const listRef = useCardEntrance(loading);
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -701,7 +716,7 @@ export function EntriesView({
           {loading ? (
             <ContentSkeleton />
           ) : (
-            <>
+            <div ref={listRef}>
               {activeViewMode === "invoice" && (
                 <InvoiceView
                   entries={filteredEntries}
@@ -729,7 +744,7 @@ export function EntriesView({
                   isPending={isPending}
                 />
               )}
-            </>
+            </div>
           )}
         </div>
       </div>
